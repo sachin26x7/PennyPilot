@@ -1,0 +1,5 @@
+[[redirects]]
+  from = "/api/*"
+  to = "https://pennypilot-69vp.onrender.com/api/:splat"
+  status = 200
+  force = true

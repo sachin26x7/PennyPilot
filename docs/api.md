@@ -17,24 +17,9 @@ header `Authorization: Bearer <access-token>`.
 }
 ```
 
-Returns `201 Created` with a verification message and the normalized email.
-The account remains inactive until its email is verified; passwords are
-checked against Django's configured validators and stored using Django's
-password hashers.
-
-## Email verification
-
-- `POST /api/auth/verify-email/` accepts `email` and a six-digit `code`.
-  A successful verification activates the account and returns the user and
-  access/refresh JWTs.
-- `POST /api/auth/resend-verification/` accepts an `email` and returns a
-  generic response. Resends are limited to one per minute per account and
-  three per hour per IP.
-
-Codes expire after 10 minutes, are stored hashed, and allow at most five
-verification attempts. Login is unavailable until verification succeeds.
-Email delivery uses the configured Django email backend; local development
-prints the code in the backend terminal unless SMTP is configured.
+Returns `201 Created` with the user, profile, and access/refresh tokens. The
+account is active immediately; passwords are checked against Django's
+configured validators and stored using Django's password hashers.
 
 ## Login and refresh
 
@@ -45,21 +30,6 @@ prints the code in the backend terminal unless SMTP is configured.
 
 Access tokens expire after 15 minutes. Refresh tokens expire after one day and
 are rotated and blacklisted after refresh.
-
-## Password reset
-
-- `POST /api/auth/password-reset/` accepts an `email` and always returns the
-  same generic `200` response to avoid revealing whether an account exists.
-- `POST /api/auth/password-reset/confirm/` accepts `uid`, `token`, and
-  `new_password`. The link is single-use, and successful reset invalidates the
-  account's outstanding refresh tokens.
-
-The local default uses Django's console email backend: copy the reset URL from
-the backend terminal. To send actual email, configure SMTP using
-`DJANGO_EMAIL_BACKEND`, `EMAIL_HOST`, `EMAIL_PORT`, `EMAIL_USE_TLS` or
-`EMAIL_USE_SSL`, `EMAIL_HOST_USER`, `EMAIL_HOST_PASSWORD`, and
-`DJANGO_DEFAULT_FROM_EMAIL` in `backend/.env`. Set `FRONTEND_URL` to the
-frontend origin used in the reset link.
 
 ## Current user profile
 

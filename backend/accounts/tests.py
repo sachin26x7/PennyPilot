@@ -32,6 +32,8 @@ class AuthenticationApiTests(TestCase):
         self.assertIn("refresh", response.data)
         self.assertEqual(response.data["user"]["username"], "alex")
         self.assertEqual(response.data["user"]["email"], "alex@example.com")
+        self.assertEqual(response.data["profile"]["currency"], "INR")
+        self.assertIsNone(response.data["profile"]["monthly_income"])
 
         user = User.objects.get(username="alex")
         self.assertTrue(user.is_active)

@@ -1,7 +1,13 @@
 import axios from 'axios'
 
 const apiBaseUrl = import.meta.env.VITE_API_BASE_URL || '/api/'
-const baseURL = apiBaseUrl.endsWith('/') ? apiBaseUrl : `${apiBaseUrl}/`
+const apiBase = new URL(apiBaseUrl, window.location.origin)
+if (apiBase.pathname === '/') {
+  apiBase.pathname = '/api/'
+} else if (!apiBase.pathname.endsWith('/')) {
+  apiBase.pathname += '/'
+}
+const baseURL = apiBase.toString()
 const ACCESS_TOKEN_KEY = 'expense-analyzer.access'
 const REFRESH_TOKEN_KEY = 'expense-analyzer.refresh'
 

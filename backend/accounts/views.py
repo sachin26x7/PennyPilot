@@ -30,6 +30,7 @@ class RegisterView(generics.CreateAPIView):
         return Response(
             {
                 "user": UserSerializer(user).data,
+                "profile": UserProfileSerializer(user.profile).data,
                 "refresh": str(refresh),
                 "access": str(refresh.access_token),
             },

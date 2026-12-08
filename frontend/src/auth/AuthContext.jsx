@@ -57,13 +57,7 @@ export function AuthProvider({ children }) {
   const register = useCallback(async (details) => {
     const response = await api.post('auth/register/', details)
     saveTokens(response.data)
-    try {
-      const accountResponse = await api.get('auth/me/')
-      setAccount(accountResponse.data)
-    } catch (error) {
-      clearTokens()
-      throw error
-    }
+    setAccount({ user: response.data.user, profile: response.data.profile })
     return response.data
   }, [])
 
