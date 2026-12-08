@@ -59,19 +59,19 @@ npm install
 npm run dev
 ```
 
-The Vite development server proxies `/api/` to `http://127.0.0.1:8000`.
-Copy `frontend/.env.example` to `frontend/.env.local` and set
-`VITE_API_BASE_URL` when the API is hosted at a different origin. Run
-`npm run build` and `npm run lint` from `frontend` to validate the frontend.
-Set `VITE_API_BASE_URL` to the API origin (for example,
-`https://api.example.com`) or to its `/api/` base path; a bare origin is
-automatically routed through `/api/`.
+The Vite development server proxies `/api/` to the local Django server at
+`http://127.0.0.1:8000`. Keep `VITE_API_BASE_URL=/api/` (or unset it) so
+browser requests use this proxy instead of making cross-origin requests to
+the API. Run `npm run build` and `npm run lint` from `frontend` to validate
+the frontend.
 
 The Netlify production config proxies `/api/*` to the Django API at
-`https://pennypilot-69vp.onrender.com/api/:splat`. Keep
-`VITE_API_BASE_URL` unset (or set to `/api/`) on Netlify so requests use this
-same-origin proxy. If the backend host changes, update the destination in
-`netlify.toml`.
+`https://pennypilot-69vp.onrender.com/api/:splat`. Set Netlify's
+`VITE_API_BASE_URL` to `/api/` (or leave it unset) so requests use this
+same-origin proxy too. If the backend host changes, update the destination in
+`netlify.toml`. Django includes Render's `RENDER_EXTERNAL_HOSTNAME` in
+`ALLOWED_HOSTS` automatically; for other hosts, set `DJANGO_ALLOWED_HOSTS`
+to a comma-separated allowlist.
 
 ## Architecture and data model
 
