@@ -182,7 +182,7 @@ def extract_receipt_from_image(file_bytes, mime_type, user):
             }
         ],
         "temperature": 0.1,
-        "max_tokens": 400,
+        "max_completion_tokens": 400,
     }
     headers = {
         "Content-Type": "application/json",

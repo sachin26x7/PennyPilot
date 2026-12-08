@@ -9,14 +9,10 @@ from rest_framework.routers import DefaultRouter
 from rest_framework_simplejwt.views import TokenRefreshView
 
 from accounts.views import (
-    EmailVerificationView,
     LoginView,
     LogoutView,
     MeView,
-    PasswordResetConfirmView,
-    PasswordResetRequestView,
     RegisterView,
-    ResendEmailVerificationView,
 )
 from ai_insights.views import (
     AIChatView,
@@ -72,26 +68,10 @@ router.register("scenarios", FinancialScenarioViewSet, basename="scenario")
 urlpatterns = [
     path("admin/", admin.site.urls),
     path("api/auth/register/", RegisterView.as_view(), name="auth-register"),
-    path("api/auth/verify-email/", EmailVerificationView.as_view(), name="auth-verify-email"),
-    path(
-        "api/auth/resend-verification/",
-        ResendEmailVerificationView.as_view(),
-        name="auth-resend-verification",
-    ),
     path("api/auth/login/", LoginView.as_view(), name="auth-login"),
     path("api/auth/token/refresh/", TokenRefreshView.as_view(), name="token-refresh"),
     path("api/auth/logout/", LogoutView.as_view(), name="auth-logout"),
     path("api/auth/me/", MeView.as_view(), name="auth-me"),
-    path(
-        "api/auth/password-reset/",
-        PasswordResetRequestView.as_view(),
-        name="auth-password-reset",
-    ),
-    path(
-        "api/auth/password-reset/confirm/",
-        PasswordResetConfirmView.as_view(),
-        name="auth-password-reset-confirm",
-    ),
     path("api/schema/", SpectacularAPIView.as_view(), name="api-schema"),
     path("api/docs/", SpectacularSwaggerView.as_view(url_name="api-schema"), name="api-docs"),
     path("api/redoc/", SpectacularRedocView.as_view(url_name="api-schema"), name="api-redoc"),

@@ -6,10 +6,8 @@ from rest_framework.views import APIView
 
 from .context_builder import build_financial_context
 from .llm_client import (
-    AIAuthError,
-    AINotConfiguredError,
-    AIProviderError,
-    AIRateLimitError,
+    AIError,
+    ai_error_response,
     generate_grounded_reply,
     get_ai_status,
 )
@@ -101,21 +99,8 @@ class AIChatView(APIView):
                 financial_context=context,
                 history=history,
             )
-        except AINotConfiguredError as exc:
-            return Response(
-                {"detail": str(exc)},
-                status=status.HTTP_503_SERVICE_UNAVAILABLE,
-            )
-        except AIRateLimitError as exc:
-            return Response(
-                {"detail": str(exc)},
-                status=status.HTTP_429_TOO_MANY_REQUESTS,
-            )
-        except (AIAuthError, AIProviderError) as exc:
-            return Response(
-                {"detail": str(exc)},
-                status=status.HTTP_502_BAD_GATEWAY,
-            )
+        except AIError as exc:
+            return ai_error_response(exc)
 
         with transaction.atomic():
             if session is None:

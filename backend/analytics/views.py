@@ -3,10 +3,8 @@ from rest_framework.response import Response
 from rest_framework.views import APIView
 
 from ai_insights.llm_client import (
-    AIAuthError,
-    AINotConfiguredError,
-    AIProviderError,
-    AIRateLimitError,
+    AIError,
+    ai_error_response,
     generate_grounded_reply,
 )
 from ai_insights.throttles import AIChatRateThrottle
@@ -92,21 +90,8 @@ class SimulateExplainView(APIView):
                 user_message=question,
                 financial_context={"simulation_result": result},
             )
-        except AINotConfiguredError as exc:
-            return Response(
-                {"detail": str(exc)},
-                status=status.HTTP_503_SERVICE_UNAVAILABLE,
-            )
-        except AIRateLimitError as exc:
-            return Response(
-                {"detail": str(exc)},
-                status=status.HTTP_429_TOO_MANY_REQUESTS,
-            )
-        except (AIAuthError, AIProviderError) as exc:
-            return Response(
-                {"detail": str(exc)},
-                status=status.HTTP_502_BAD_GATEWAY,
-            )
+        except AIError as exc:
+            return ai_error_response(exc)
 
         return Response({"explanation": explanation, "simulation": result})
 
@@ -228,21 +213,8 @@ class RecommendationsExplainView(APIView):
                     "unusual_expenses": anomaly_data["anomalies"][:5],
                 },
             )
-        except AINotConfiguredError as exc:
-            return Response(
-                {"detail": str(exc)},
-                status=status.HTTP_503_SERVICE_UNAVAILABLE,
-            )
-        except AIRateLimitError as exc:
-            return Response(
-                {"detail": str(exc)},
-                status=status.HTTP_429_TOO_MANY_REQUESTS,
-            )
-        except (AIAuthError, AIProviderError) as exc:
-            return Response(
-                {"detail": str(exc)},
-                status=status.HTTP_502_BAD_GATEWAY,
-            )
+        except AIError as exc:
+            return ai_error_response(exc)
 
         return Response(
             {

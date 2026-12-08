@@ -142,11 +142,6 @@ export default function LoginPage() {
                     {showPassword ? <EyeOff size={16} strokeWidth={1.75} /> : <Eye size={16} strokeWidth={1.75} />}
                   </button>
                 </div>
-                <div className="login-aux-row">
-                  <Link className="login-forgot-link" to="/forgot-password">
-                    Forgot password?
-                  </Link>
-                </div>
               </div>
 
               <button className="button button--pill button--wide" disabled={submitting} type="submit">

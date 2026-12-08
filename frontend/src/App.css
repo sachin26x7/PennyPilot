@@ -990,127 +990,6 @@
   border-color: var(--terracotta);
 }
 
-.login-aux-row {
-  display: flex;
-  justify-content: flex-end;
-  margin-top: 4px;
-}
-
-.login-forgot-link {
-  color: var(--ink-3);
-  font-size: 0.78125rem;
-  font-weight: 600;
-  text-decoration: none;
-  transition: color 140ms ease;
-}
-
-.login-forgot-link:hover {
-  color: var(--terracotta);
-  text-decoration: underline;
-  text-underline-offset: 3px;
-}
-
-/* Recovery Pages (Forgot Password & Reset Password) */
-
-.atelier-outer--recovery {
-  padding: var(--sp-4) var(--sp-6);
-}
-
-.atelier-frame--recovery {
-  position: relative;
-  display: flex;
-  height: calc(100vh - 32px);
-  min-height: 580px;
-  flex-direction: column;
-  overflow: hidden;
-}
-
-.recovery-arch-bg {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  pointer-events: none;
-  object-fit: cover;
-}
-
-.recovery-stage {
-  position: relative;
-  z-index: 2;
-  display: flex;
-  flex: 1;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  padding: var(--sp-6) var(--sp-8) var(--sp-8);
-  animation: canvasReveal 240ms ease;
-}
-
-.recovery-header {
-  max-width: 520px;
-  margin-bottom: var(--sp-6);
-  text-align: center;
-}
-
-.recovery-header h1 {
-  margin: var(--sp-2) 0;
-  color: var(--ink);
-  font-family: var(--font-serif);
-  font-size: clamp(2.25rem, 4.2vw, 3.25rem);
-  font-weight: 400;
-  letter-spacing: -0.025em;
-  line-height: 1.05;
-}
-
-.recovery-header h1 em {
-  color: var(--terracotta);
-  font-style: italic;
-}
-
-.recovery-header p {
-  margin: 0;
-  color: var(--ink-3);
-  font-size: 0.9375rem;
-}
-
-.recovery-sheet {
-  width: min(500px, 100%);
-  border: 1px solid var(--rule);
-  border-radius: var(--r-md);
-  padding: var(--sp-6) var(--sp-8);
-  background: rgb(255 253 249 / 92%);
-  backdrop-filter: blur(12px);
-  box-shadow: var(--shadow-float);
-}
-
-.recovery-footer {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--sp-3);
-  margin-top: var(--sp-5);
-  padding-top: var(--sp-4);
-  border-top: 1px solid var(--rule-subtle);
-}
-
-.recovery-secondary-link {
-  color: var(--ink-3);
-  font-size: 0.8125rem;
-  font-weight: 600;
-  text-decoration: none;
-}
-
-.recovery-secondary-link:hover {
-  color: var(--oxblood);
-  text-decoration: underline;
-}
-
-.recovery-complete {
-  display: grid;
-  gap: var(--sp-5);
-}
-
 /* Register: Top Oxblood Horizon Crown + Overlapping Porcelain Sheet */
 
 .atelier-outer--register {
@@ -1268,171 +1147,6 @@
   font-weight: 650;
   text-decoration: none;
   border-bottom: 1px solid var(--rule-strong);
-}
-
-.register-resend {
-  border: 0;
-  padding: 0;
-  background: none;
-  color: var(--oxblood);
-  cursor: pointer;
-  font: inherit;
-  font-weight: 650;
-  text-decoration: underline;
-  text-underline-offset: 3px;
-}
-
-.register-resend:disabled {
-  cursor: wait;
-  opacity: 0.6;
-}
-
-.register-steps-strip .is-active-step {
-  color: var(--coral);
-  font-weight: 600;
-  opacity: 1;
-}
-
-.register-verify-grid {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(320px, 1.05fr);
-  gap: var(--sp-6);
-  align-items: stretch;
-}
-
-.register-verify-aside {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  justify-content: center;
-  gap: var(--sp-3);
-  border: 1px solid var(--rule);
-  border-radius: var(--r-md);
-  padding: var(--sp-6);
-  background: var(--cream);
-}
-
-.verify-icon-seal {
-  display: grid;
-  width: 42px;
-  height: 42px;
-  place-items: center;
-  border: 1px solid var(--rule-strong);
-  border-radius: var(--r-pill);
-  color: var(--terracotta-deep);
-  background: var(--peach);
-}
-
-.register-verify-aside h3 {
-  margin: 0;
-  color: var(--ink);
-  font-family: var(--font-serif);
-  font-size: 1.55rem;
-  font-weight: 400;
-  line-height: 1.15;
-}
-
-.verify-recipient-copy {
-  margin: 0;
-  color: var(--ink-2);
-  font-size: 0.875rem;
-}
-
-.verify-email-chip {
-  display: inline-flex;
-  max-width: 100%;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  border: 1px solid var(--rule-strong);
-  border-radius: var(--r-pill);
-  padding: 5px 14px;
-  color: var(--oxblood);
-  background: var(--ivory);
-  font-family: var(--font-mono);
-  font-size: 0.8125rem;
-  font-weight: 600;
-}
-
-.verify-status-note {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--sp-2);
-  border-radius: var(--r-sm);
-  padding: 6px 12px;
-  color: var(--terracotta-deep);
-  background: var(--peach);
-  font-size: 0.8rem;
-  font-weight: 600;
-}
-
-.verify-checklist {
-  display: grid;
-  gap: 6px;
-  margin: var(--sp-1) 0 0;
-  padding-left: 18px;
-  color: var(--ink-3);
-  font-size: 0.8125rem;
-  line-height: 1.45;
-}
-
-.verify-edit-email {
-  margin-top: var(--sp-1);
-  font-size: 0.8125rem;
-}
-
-.register-verify-panel {
-  display: flex;
-  flex-direction: column;
-  justify-content: center;
-  gap: var(--sp-4);
-  border: 1px solid var(--rule);
-  border-radius: var(--r-md);
-  padding: var(--sp-6) var(--sp-8);
-  background: var(--ivory);
-  box-shadow: var(--shadow-float);
-}
-
-.verify-panel-head h2 {
-  margin: 0 0 4px;
-  color: var(--ink);
-  font-family: var(--font-serif);
-  font-size: 1.65rem;
-  font-weight: 400;
-}
-
-.verify-panel-head p {
-  margin: 0;
-  color: var(--ink-3);
-  font-size: 0.85rem;
-  line-height: 1.45;
-}
-
-.pill-input--otp {
-  min-height: 54px;
-  border-color: var(--rule-strong);
-  background: var(--porcelain);
-}
-
-.pill-input--otp input {
-  height: 52px;
-  font-family: var(--font-mono);
-  font-size: 1.35rem;
-  font-weight: 600;
-  letter-spacing: 0.42em;
-  text-align: center;
-  padding-right: 36px;
-}
-
-.verify-panel-foot {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--sp-2);
-  padding-top: var(--sp-3);
-  border-top: 1px solid var(--rule-subtle);
-  color: var(--ink-3);
-  font-size: 0.8375rem;
 }
 
 /* ==========================================================================
@@ -3761,8 +3475,7 @@
   }
 
   .atelier-frame--login,
-  .atelier-frame--register,
-  .atelier-frame--recovery {
+  .atelier-frame--register {
     height: auto;
     min-height: 100vh;
   }
@@ -3791,8 +3504,7 @@
   }
 
   .atelier-frame--login,
-  .atelier-frame--register,
-  .atelier-frame--recovery {
+  .atelier-frame--register {
     height: auto;
     min-height: calc(100vh - 32px);
   }
@@ -3966,18 +3678,9 @@
   }
 
   .atelier-frame--login,
-  .atelier-frame--register,
-  .atelier-frame--recovery {
+  .atelier-frame--register {
     min-height: 100vh;
     height: auto;
-  }
-
-  .recovery-stage {
-    padding: var(--sp-6) var(--sp-4);
-  }
-
-  .recovery-sheet {
-    padding: var(--sp-5);
   }
 
   .register-crown {
@@ -3986,14 +3689,6 @@
 
   .register-overlap-sheet {
     padding: var(--sp-6) var(--sp-4) var(--sp-8);
-  }
-
-  .register-verify-grid {
-    grid-template-columns: 1fr;
-  }
-
-  .register-verify-panel {
-    padding: var(--sp-5);
   }
 
   .register-actions-bar {

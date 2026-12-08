@@ -1,4 +1,5 @@
 from decimal import Decimal
+from unittest.mock import patch
 
 from django.contrib.auth import get_user_model
 from django.core.files.uploadedfile import SimpleUploadedFile
@@ -7,6 +8,7 @@ from django.test import TestCase, override_settings
 from rest_framework.test import APIClient
 
 from .models import Expense, Income
+from .receipt_parser import extract_receipt_from_image
 from .serializers import ExpenseSerializer
 
 
@@ -386,3 +388,37 @@ class AutoCategorizationAndReceiptTests(TestCase):
             format="multipart",
         )
         self.assertEqual(img_res.status_code, 503)
+
+    @override_settings(
+        AI_API_KEY="test-key",
+        AI_PROVIDER="groq",
+        AI_VISION_MODEL="qwen/qwen3.8-27b",
+        AI_BASE_URL="",
+    )
+    @patch("expenses.receipt_parser._http_post_json")
+    def test_receipt_vision_uses_supported_groq_model(self, mock_post):
+        mock_post.return_value = {
+            "choices": [
+                {
+                    "message": {
+                        "content": (
+                            '{"title":"Coffee","merchant_name":"Cafe","amount":"35.00",'
+                            '"expense_date":"2026-09-10","category":"food",'
+                            '"payment_method":"upi","description":"Coffee"}'
+                        )
+                    }
+                }
+            ]
+        }
+
+        parsed = extract_receipt_from_image(b"image bytes", "image/png", self.user)
+
+        self.assertEqual(parsed["amount"], "35.00")
+        self.assertEqual(
+            mock_post.call_args.args[0],
+            "https://api.groq.com/openai/v1/chat/completions",
+        )
+        self.assertEqual(
+            mock_post.call_args.args[1]["model"],
+            "qwen/qwen3.8-27b",
+        )

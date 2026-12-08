@@ -108,7 +108,6 @@ REST_FRAMEWORK = {
         "anon": "30/minute",
         "user": "120/minute",
         "ai_chat": "15/minute",
-        "email_verification_resend": "3/hour",
     },
     "DEFAULT_PAGINATION_CLASS": "rest_framework.pagination.PageNumberPagination",
     "PAGE_SIZE": 25,

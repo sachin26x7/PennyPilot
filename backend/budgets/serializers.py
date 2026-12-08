@@ -1,3 +1,5 @@
+from decimal import Decimal
+
 from rest_framework import serializers
 
 from .models import CategoryBudget, MonthlyBudget, SavingsGoal
@@ -28,7 +30,7 @@ class CategoryBudgetSerializer(serializers.ModelSerializer):
             )
         return value
 
-    def get_summary(self, obj):
+    def get_summary(self, obj) -> dict:
         spending = self.context.get("spending", {})
         spent = spending.get(budget_spending_key(obj), ZERO)
         return budget_summary(obj.amount, spent)
@@ -62,8 +64,13 @@ class SavingsGoalSerializer(serializers.ModelSerializer):
     def get_progress_percent(self, obj) -> str:
         if not obj.target_amount:
             return "0.00"
-        pct = min(100.0, float(obj.current_saved) * 100.0 / float(obj.target_amount))
-        return f"{pct:.2f}"
+        pct = min(
+            Decimal("100.00"),
+            (obj.current_saved * Decimal("100") / obj.target_amount).quantize(
+                Decimal("0.01")
+            ),
+        )
+        return format(pct, ".2f")
 
     def get_remaining_amount(self, obj) -> str:
         rem = max(ZERO, obj.target_amount - obj.current_saved)
@@ -101,43 +108,7 @@ class MonthlyBudgetSerializer(serializers.ModelSerializer):
             )
         return attrs
 
-    def get_summary(self, obj):
+    def get_summary(self, obj) -> dict:
         spending = self.context.get("spending", {})
         spent = spending.get(budget_spending_key(obj), ZERO)
         return budget_summary(obj.amount, spent)
-
-
-class BudgetPeriodQuerySerializer(serializers.Serializer):
-    year = serializers.IntegerField(min_value=1900, max_value=9999, required=False)
-    month = serializers.IntegerField(min_value=1, max_value=12, required=False)
-
-
-class SavingsGoalSerializer(serializers.ModelSerializer):
-    progress_percent = serializers.SerializerMethodField()
-    remaining_amount = serializers.SerializerMethodField()
-
-    class Meta:
-        model = SavingsGoal
-        fields = (
-            "id",
-            "title",
-            "target_amount",
-            "current_saved",
-            "goal_type",
-            "target_date",
-            "progress_percent",
-            "remaining_amount",
-            "created_at",
-            "updated_at",
-        )
-        read_only_fields = ("id", "created_at", "updated_at")
-
-    def get_progress_percent(self, obj) -> str:
-        if not obj.target_amount:
-            return "0.00"
-        pct = min(100.0, float(obj.current_saved) * 100.0 / float(obj.target_amount))
-        return f"{pct:.2f}"
-
-    def get_remaining_amount(self, obj) -> str:
-        rem = max(ZERO, obj.target_amount - obj.current_saved)
-        return format(rem, ".2f")

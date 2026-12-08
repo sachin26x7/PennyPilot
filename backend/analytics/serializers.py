@@ -2,7 +2,7 @@ from decimal import Decimal
 
 from rest_framework import serializers
 
-from budgets.models import FinancialScenario, SavingsGoal
+from budgets.models import FinancialScenario
 from expenses.models import ExpenseCategory
 
 from .simulator import simulate_financial_scenario

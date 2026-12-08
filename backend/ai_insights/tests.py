@@ -1,6 +1,7 @@
 import json
 from datetime import date
 from decimal import Decimal
+from urllib.error import HTTPError, URLError
 from unittest.mock import patch
 
 from django.contrib.auth import get_user_model
@@ -11,7 +12,12 @@ from budgets.models import MonthlyBudget
 from expenses.models import Expense
 
 from .context_builder import build_financial_context
-from .llm_client import AIRateLimitError
+from .llm_client import (
+    AIAuthError,
+    AIProviderError,
+    AIRateLimitError,
+    _http_post_json,
+)
 from .models import ChatSession
 
 User = get_user_model()
@@ -117,6 +123,11 @@ class AIChatbotTests(TestCase):
             format="json",
         )
         self.assertEqual(first.status_code, 200)
+        status_response = self.client.get("/api/ai/status/")
+        self.assertTrue(status_response.data["configured"])
+        self.assertEqual(status_response.data["provider"], "groq")
+        self.assertNotIn("api_key", status_response.data)
+        self.assertNotIn("GROQ_API_KEY", status_response.data)
         session_id = first.data["session_id"]
         self.assertEqual(
             first.data["assistant_message"]["content"],
@@ -127,6 +138,12 @@ class AIChatbotTests(TestCase):
         sent_url = mock_post.call_args.args[0]
         sent_payload = mock_post.call_args.args[1]
         self.assertEqual(sent_url, "https://api.groq.com/openai/v1/chat/completions")
+        self.assertEqual(sent_payload["model"], "llama-3.3-70b-versatile")
+        self.assertEqual(sent_payload["max_completion_tokens"], 700)
+        self.assertEqual(
+            mock_post.call_args.args[2]["Authorization"],
+            "Bearer test-key",
+        )
         prompt_text = sent_payload["messages"][-1]["content"]
         self.assertIn("450.00", prompt_text)
 
@@ -166,3 +183,30 @@ class AIChatbotTests(TestCase):
         )
         self.assertEqual(res.status_code, 429)
         self.assertEqual(ChatSession.objects.count(), 0)
+
+    def test_provider_auth_limit_and_network_errors_are_classified(self):
+        error_cases = (
+            (401, AIAuthError),
+            (403, AIAuthError),
+            (429, AIRateLimitError),
+            (500, AIProviderError),
+        )
+        for status_code, expected_error in error_cases:
+            with self.subTest(status_code=status_code):
+                upstream_error = HTTPError(
+                    "https://api.groq.com/openai/v1/chat/completions",
+                    status_code,
+                    "Upstream error",
+                    {},
+                    None,
+                )
+                with patch(
+                    "urllib.request.urlopen",
+                    side_effect=upstream_error,
+                ):
+                    with self.assertRaises(expected_error):
+                        _http_post_json("https://example.test", {}, {}, 1)
+
+        with patch("urllib.request.urlopen", side_effect=URLError("offline")):
+            with self.assertRaises(AIProviderError):
+                _http_post_json("https://example.test", {}, {}, 1)

@@ -1,21 +1,13 @@
-from calendar import monthrange
-from decimal import Decimal, ROUND_HALF_UP
+from decimal import Decimal
 
-from django.db.models import Sum
 from django.utils import timezone
 
-from accounts.models import UserProfile
 from analytics.anomaly_detector import detect_anomalies
-from analytics.services import get_dashboard_data, money, next_month_start, shift_month
-from budgets.models import CategoryBudget, MonthlyBudget, SavingsGoal
+from analytics.services import get_dashboard_data, money
+from budgets.models import MonthlyBudget, SavingsGoal
 from budgets.services import get_budget_alerts
-from expenses.models import Expense, Income
 
 ZERO = Decimal("0.00")
-
-
-def _q(val):
-    return val.quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
 
 
 def compute_financial_health_score(user, year=None, month=None, reference_date=None):

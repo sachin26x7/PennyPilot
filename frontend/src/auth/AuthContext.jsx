@@ -56,11 +56,6 @@ export function AuthProvider({ children }) {
 
   const register = useCallback(async (details) => {
     const response = await api.post('auth/register/', details)
-    return response.data
-  }, [])
-
-  const verifyEmail = useCallback(async (details) => {
-    const response = await api.post('auth/verify-email/', details)
     saveTokens(response.data)
     try {
       const accountResponse = await api.get('auth/me/')
@@ -69,10 +64,6 @@ export function AuthProvider({ children }) {
       clearTokens()
       throw error
     }
-  }, [])
-
-  const resendVerification = useCallback(async (email) => {
-    const response = await api.post('auth/resend-verification/', { email })
     return response.data
   }, [])
 
@@ -90,8 +81,8 @@ export function AuthProvider({ children }) {
   }, [])
 
   const value = useMemo(
-    () => ({ account, loading, login, register, verifyEmail, resendVerification, logout, updateAccount }),
-    [account, loading, login, register, verifyEmail, resendVerification, logout, updateAccount],
+    () => ({ account, loading, login, register, logout, updateAccount }),
+    [account, loading, login, register, logout, updateAccount],
   )
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>

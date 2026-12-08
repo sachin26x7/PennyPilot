@@ -43,7 +43,7 @@ api.interceptors.response.use(
   async (error) => {
     const request = error.config
     const url = request?.url || ''
-    const isAuthRequest = /auth\/(login|register|token\/refresh|password-reset)/.test(url)
+    const isAuthRequest = /auth\/(login|register|token\/refresh)/.test(url)
 
     if (error.response?.status !== 401 || !request || request._retry || isAuthRequest) {
       return Promise.reject(error)

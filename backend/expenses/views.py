@@ -4,12 +4,7 @@ from rest_framework.parsers import FormParser, JSONParser, MultiPartParser
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
-from ai_insights.llm_client import (
-    AIAuthError,
-    AINotConfiguredError,
-    AIProviderError,
-    AIRateLimitError,
-)
+from ai_insights.llm_client import AIError, ai_error_response
 from ai_insights.throttles import AIChatRateThrottle
 
 from .categorizer import suggest_expense_category
@@ -123,21 +118,8 @@ class ReceiptOCRView(APIView):
             mime = "image/jpeg" if content_type == "image/jpg" else content_type
             try:
                 parsed = extract_receipt_from_image(raw_bytes, mime, request.user)
-            except AINotConfiguredError as exc:
-                return Response(
-                    {"detail": str(exc)},
-                    status=status.HTTP_503_SERVICE_UNAVAILABLE,
-                )
-            except AIRateLimitError as exc:
-                return Response(
-                    {"detail": str(exc)},
-                    status=status.HTTP_429_TOO_MANY_REQUESTS,
-                )
-            except (AIAuthError, AIProviderError) as exc:
-                return Response(
-                    {"detail": str(exc)},
-                    status=status.HTTP_502_BAD_GATEWAY,
-                )
+            except AIError as exc:
+                return ai_error_response(exc)
             return Response(parsed)
 
         return Response(parse_receipt_text(receipt_text, request.user))
@@ -258,21 +240,8 @@ class ReceiptOCRView(APIView):
             mime = "image/jpeg" if content_type == "image/jpg" else content_type
             try:
                 parsed = extract_receipt_from_image(raw_bytes, mime, request.user)
-            except AINotConfiguredError as exc:
-                return Response(
-                    {"detail": str(exc)},
-                    status=status.HTTP_503_SERVICE_UNAVAILABLE,
-                )
-            except AIRateLimitError as exc:
-                return Response(
-                    {"detail": str(exc)},
-                    status=status.HTTP_429_TOO_MANY_REQUESTS,
-                )
-            except (AIAuthError, AIProviderError) as exc:
-                return Response(
-                    {"detail": str(exc)},
-                    status=status.HTTP_502_BAD_GATEWAY,
-                )
+            except AIError as exc:
+                return ai_error_response(exc)
             return Response(parsed)
 
         return Response(parse_receipt_text(receipt_text, request.user))

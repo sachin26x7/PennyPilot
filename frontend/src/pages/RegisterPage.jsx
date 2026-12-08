@@ -1,17 +1,4 @@
-import {
-  AlertCircle,
-  ArrowLeft,
-  ArrowRight,
-  Check,
-  Eye,
-  EyeOff,
-  KeyRound,
-  LoaderCircle,
-  Lock,
-  Mail,
-  MailCheck,
-  User,
-} from 'lucide-react'
+import { AlertCircle, ArrowLeft, ArrowRight, Eye, EyeOff, LoaderCircle, Lock, Mail, User } from 'lucide-react'
 import { useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { useAuth } from '../auth/useAuth'
@@ -24,11 +11,11 @@ function getErrorMessage(error) {
     if (messages.length) return messages.join(' ')
   }
   if (!error.response) return 'Cannot reach the server. Check your connection and try again.'
-  return 'We could not complete the request. Review your details and try again.'
+  return 'We could not create your account. Review your details and try again.'
 }
 
 export default function RegisterPage() {
-  const { register, verifyEmail, resendVerification } = useAuth()
+  const { register } = useAuth()
   const navigate = useNavigate()
   const [form, setForm] = useState({
     username: '',
@@ -41,11 +28,7 @@ export default function RegisterPage() {
   const [showPassword, setShowPassword] = useState(false)
   const [showConfirm, setShowConfirm] = useState(false)
   const [error, setError] = useState('')
-  const [notice, setNotice] = useState('')
-  const [verificationEmail, setVerificationEmail] = useState('')
-  const [verificationCode, setVerificationCode] = useState('')
   const [submitting, setSubmitting] = useState(false)
-  const [resending, setResending] = useState(false)
 
   function updateField(event) {
     setForm((current) => ({ ...current, [event.target.name]: event.target.value }))
@@ -54,8 +37,7 @@ export default function RegisterPage() {
   async function handleSubmit(event) {
     event.preventDefault()
     setError('')
-    setNotice('')
-    if (!verificationEmail && form.password !== form.password_confirm) {
+    if (form.password !== form.password_confirm) {
       setError('The passwords do not match.')
       return
     }
@@ -70,36 +52,12 @@ export default function RegisterPage() {
       last_name: rawDetails.last_name.trim(),
     }
     try {
-      if (verificationEmail) {
-        await verifyEmail({ email: verificationEmail, code: verificationCode })
-        navigate('/app', { replace: true })
-        return
-      }
-
-      const response = await register(details)
-      setVerificationEmail(response.email || details.email)
-      setNotice(response.detail || 'A verification code has been sent to your email.')
+      await register(details)
+      navigate('/app', { replace: true })
     } catch (requestError) {
-      if (requestError.response?.status === 503 && requestError.response?.data?.email) {
-        setVerificationEmail(requestError.response.data.email)
-      }
       setError(getErrorMessage(requestError))
     } finally {
       setSubmitting(false)
-    }
-  }
-
-  async function handleResend() {
-    setError('')
-    setNotice('')
-    setResending(true)
-    try {
-      const response = await resendVerification(verificationEmail)
-      setNotice(response.detail || 'A new verification code has been sent.')
-    } catch (requestError) {
-      setError(getErrorMessage(requestError))
-    } finally {
-      setResending(false)
     }
   }
 
@@ -122,130 +80,20 @@ export default function RegisterPage() {
 
           <div className="register-crown-copy">
             <div>
-              <span className="mono-tag mono-tag--inverse">
-                {verificationEmail ? '02 / Email Verification' : '02 / New Edition'}
-              </span>
+              <span className="mono-tag mono-tag--inverse">02 / New Edition</span>
               <h1>
-                {verificationEmail ? (
-                  <>Confirm your <em>email address.</em></>
-                ) : (
-                  <>Begin your <em>financial journal.</em></>
-                )}
+                Begin your <em>financial journal.</em>
               </h1>
             </div>
             <div className="register-steps-strip">
-              <span>{verificationEmail ? '01 · Identity saved' : '01 · Personal identity'}</span>
-              <span className={verificationEmail ? 'is-active-step' : ''}>
-                {verificationEmail ? '02 · Verify email ●' : '02 · Account credentials'}
-              </span>
+              <span>01 · Personal identity</span>
+              <span>02 · Account credentials</span>
               <span>03 · Private INR workspace</span>
             </div>
           </div>
         </section>
 
         <main className="register-overlap-sheet">
-          {verificationEmail ? (
-            <section aria-labelledby="register-verify-title" className="register-sheet-inner register-verify-grid">
-              <aside className="register-verify-aside">
-                <div className="verify-icon-seal" aria-hidden="true">
-                  <MailCheck size={20} strokeWidth={1.75} />
-                </div>
-                <span className="mono-tag">Verification Dispatch</span>
-                <h3>One final confirmation</h3>
-                <p className="verify-recipient-copy">
-                  Use the six-digit verification code sent to:
-                </p>
-                <div className="verify-email-chip">{verificationEmail}</div>
-
-                {notice && (
-                  <div className="verify-status-note" role="status">
-                    <Check aria-hidden="true" size={14} strokeWidth={2} />
-                    <span>{notice}</span>
-                  </div>
-                )}
-
-                <ul className="verify-checklist">
-                  <li>Check your inbox or spam folder if the message takes a moment.</li>
-                  <li>Entering the code activates your private INR ledger immediately.</li>
-                </ul>
-                <p className="register-switch">
-                  Already verified? <Link to="/login">Sign in instead</Link>
-                </p>
-
-                <button
-                  className="inline-text-action verify-edit-email"
-                  onClick={() => {
-                    setVerificationEmail('')
-                    setVerificationCode('')
-                    setError('')
-                    setNotice('')
-                  }}
-                  type="button"
-                >
-                  Use a different email address
-                </button>
-              </aside>
-
-              <div className="register-verify-panel">
-                <div className="verify-panel-head">
-                  <h2 id="register-verify-title">Enter verification code</h2>
-                  <p>Type the 6-digit code from your email to open your workspace.</p>
-                </div>
-
-                <form className="editorial-form" onSubmit={handleSubmit}>
-                  {error && (
-                    <div className="form-error" role="alert">
-                      <AlertCircle aria-hidden="true" size={16} strokeWidth={1.75} />
-                      <span>{error}</span>
-                    </div>
-                  )}
-
-                  <div className="field">
-                    <label htmlFor="verification-code">Six-digit code</label>
-                    <div className="pill-input pill-input--otp">
-                      <span aria-hidden="true" className="pill-input-icon">
-                        <KeyRound size={16} strokeWidth={1.75} />
-                      </span>
-                      <input
-                        autoComplete="one-time-code"
-                        autoFocus
-                        id="verification-code"
-                        inputMode="numeric"
-                        maxLength={6}
-                        onChange={(event) => setVerificationCode(event.target.value.replace(/\D/g, '').slice(0, 6))}
-                        pattern="[0-9]{6}"
-                        placeholder="000000"
-                        required
-                        value={verificationCode}
-                      />
-                    </div>
-                  </div>
-
-                  <button
-                    className="button button--pill button--wide"
-                    disabled={submitting || verificationCode.length < 6}
-                    type="submit"
-                  >
-                    {submitting && <LoaderCircle aria-hidden="true" className="spin" size={16} strokeWidth={1.85} />}
-                    <span>{submitting ? 'Verifying code…' : 'Verify & open journal'}</span>
-                    {!submitting && <ArrowRight aria-hidden="true" size={16} strokeWidth={1.75} />}
-                  </button>
-                </form>
-
-                <div className="verify-panel-foot">
-                  <span>Didn’t receive a code?</span>
-                  <button
-                    className="register-resend"
-                    disabled={resending}
-                    onClick={handleResend}
-                    type="button"
-                  >
-                    {resending ? 'Sending…' : 'Resend code'}
-                  </button>
-                </div>
-              </div>
-            </section>
-          ) : (
           <section aria-labelledby="register-title" className="register-sheet-inner">
             <div className="register-sheet-head">
               <h2 id="register-title">Create your account</h2>
@@ -257,12 +105,6 @@ export default function RegisterPage() {
                 <div className="form-error" role="alert">
                   <AlertCircle aria-hidden="true" size={16} strokeWidth={1.75} />
                   <span>{error}</span>
-                </div>
-              )}
-
-              {notice && (
-                <div className="settings-success" role="status">
-                  <span>{notice}</span>
                 </div>
               )}
 
@@ -399,6 +241,7 @@ export default function RegisterPage() {
                   </div>
                 </div>
               </div>
+
               <div className="register-actions-bar">
                 <p className="register-switch">
                   Already registered? <Link to="/login">Sign in</Link>
@@ -411,7 +254,6 @@ export default function RegisterPage() {
               </div>
             </form>
           </section>
-          )}
         </main>
       </div>
     </div>

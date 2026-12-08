@@ -1,13 +1,11 @@
 from django.http import HttpResponse
-from rest_framework import permissions, status
+from rest_framework import permissions
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
 from ai_insights.llm_client import (
-    AIAuthError,
-    AINotConfiguredError,
-    AIProviderError,
-    AIRateLimitError,
+    AIError,
+    ai_error_response,
     generate_grounded_reply,
 )
 from ai_insights.throttles import AIChatRateThrottle
@@ -92,21 +90,8 @@ class MonthlyReportAISummaryView(APIView):
                 user_message=question,
                 financial_context={"monthly_report": report_data},
             )
-        except AINotConfiguredError as exc:
-            return Response(
-                {"detail": str(exc)},
-                status=status.HTTP_503_SERVICE_UNAVAILABLE,
-            )
-        except AIRateLimitError as exc:
-            return Response(
-                {"detail": str(exc)},
-                status=status.HTTP_429_TOO_MANY_REQUESTS,
-            )
-        except (AIAuthError, AIProviderError) as exc:
-            return Response(
-                {"detail": str(exc)},
-                status=status.HTTP_502_BAD_GATEWAY,
-            )
+        except AIError as exc:
+            return ai_error_response(exc)
 
         return Response({"ai_summary": summary, "report": report_data})
 

@@ -4,12 +4,10 @@ import { AuthProvider } from './auth/AuthContext'
 import { useAuth } from './auth/useAuth'
 import AppShell from './components/AppShell'
 import ProtectedRoute from './components/ProtectedRoute'
-import ForgotPasswordPage from './pages/ForgotPasswordPage'
 import LandingPage from './pages/LandingPage'
 import LoginPage from './pages/LoginPage'
 import ProfilePage from './pages/ProfilePage'
 import RegisterPage from './pages/RegisterPage'
-import ResetPasswordPage from './pages/ResetPasswordPage'
 import './App.css'
 
 const DashboardPage = lazy(() => import('./pages/DashboardPage'))
@@ -47,30 +45,6 @@ function AppRoutes() {
           element={
             <PublicOnly>
               <RegisterPage />
-            </PublicOnly>
-          }
-        />
-        <Route
-          path="/forgot-password"
-          element={
-            <PublicOnly>
-              <ForgotPasswordPage />
-            </PublicOnly>
-          }
-        />
-        <Route
-          path="/reset-password"
-          element={
-            <PublicOnly>
-              <ResetPasswordPage />
-            </PublicOnly>
-          }
-        />
-        <Route
-          path="/reset-password/:uid/:token"
-          element={
-            <PublicOnly>
-              <ResetPasswordPage />
             </PublicOnly>
           }
         />

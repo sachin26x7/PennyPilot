@@ -3,6 +3,8 @@ import urllib.error
 import urllib.request
 
 from django.conf import settings
+from rest_framework import status
+from rest_framework.response import Response
 
 
 class AIError(Exception):
@@ -23,6 +25,15 @@ class AIAuthError(AIError):
 
 class AIProviderError(AIError):
     """Raised when the upstream LLM request fails or returns invalid data."""
+
+
+def ai_error_response(exc):
+    """Map an AIError exception to a consistent DRF HTTP error Response."""
+    if isinstance(exc, AINotConfiguredError):
+        return Response({"detail": str(exc)}, status=status.HTTP_503_SERVICE_UNAVAILABLE)
+    if isinstance(exc, AIRateLimitError):
+        return Response({"detail": str(exc)}, status=status.HTTP_429_TOO_MANY_REQUESTS)
+    return Response({"detail": str(exc)}, status=status.HTTP_502_BAD_GATEWAY)
 
 
 SYSTEM_INSTRUCTION = (
@@ -57,9 +68,9 @@ def _http_post_json(url, payload, headers, timeout):
         if exc.code in (401, 403):
             raise AIAuthError("The AI provider rejected the configured API credentials.") from exc
         raise AIProviderError(f"The AI provider returned an error (HTTP {exc.code}).") from exc
-    except (urllib.error.URLError, TimeoutError) as exc:
+    except (urllib.error.URLError, OSError) as exc:
         raise AIProviderError("Could not reach the AI provider. Please try again.") from exc
-    except json.JSONDecodeError as exc:
+    except (json.JSONDecodeError, UnicodeDecodeError) as exc:
         raise AIProviderError("The AI provider returned an unreadable response.") from exc
 
 
@@ -100,7 +111,7 @@ def generate_grounded_reply(user_message, financial_context, history=None):
         "model": model,
         "messages": messages,
         "temperature": 0.2,
-        "max_tokens": 700,
+        "max_completion_tokens": 700,
     }
     headers = {
         "Content-Type": "application/json",
