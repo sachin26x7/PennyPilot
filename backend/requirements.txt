@@ -7,3 +7,4 @@ drf-spectacular>=0.28,<1.0
 numpy>=2.0,<3.0
 pandas>=2.2,<4.0
 scikit-learn>=1.6,<2.0
+gunicorn==27.0.1
