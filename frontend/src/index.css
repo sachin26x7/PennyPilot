@@ -1,0 +1,121 @@
+:root {
+  /* Editorial Typography Triad */
+  --font-serif: "DM Serif Display", Georgia, serif;
+  --font-sans: "Instrument Sans Variable", ui-sans-serif, -apple-system, BlinkMacSystemFont, sans-serif;
+  --font-mono: ui-monospace, "Cascadia Mono", "SFMono-Regular", Menlo, Consolas, monospace;
+
+  /* Gallery Atelier Warm Palette
+     Porcelain, Ivory, Warm Cream, Champagne, Soft Peach, Muted Coral,
+     Subtle Terracotta, Deep Oxblood.
+     Zero black, blue, brown, grey, purple, violet, or green. */
+  --surround: #efe5d7;
+  --porcelain: #faf7f2;
+  --ivory: #fffdf9;
+  --cream: #f2eae0;
+  --champagne: #e7dac8;
+  --peach: #f6e2d6;
+  --blush: #f7e6e4;
+  --coral: #d4745a;
+  --terracotta: #b54d35;
+  --terracotta-deep: #963b26;
+  --oxblood: #471921;
+  --oxblood-ink: #381218;
+  --oxblood-soft: #61242f;
+
+  /* Ink Hierarchy */
+  --ink: #381218;
+  --ink-2: #68343c;
+  --ink-3: #8c595e;
+  --ink-4: #a8797b;
+  --ink-inverse: #faf7f2;
+  --ink-champagne: #eddac4;
+
+  /* Hairlines & Semantic */
+  --rule: #e3d5c3;
+  --rule-subtle: #ede3d5;
+  --rule-strong: #cfae8a;
+  --gold-accent: #9c6f26;
+  --gold-soft: #f5ebd5;
+  --danger: #a32c2c;
+  --danger-bg: #fbedeb;
+  --danger-rule: #ecc0ba;
+
+  /* Spacing Scale */
+  --sp-1: 4px;
+  --sp-2: 8px;
+  --sp-3: 12px;
+  --sp-4: 16px;
+  --sp-5: 20px;
+  --sp-6: 24px;
+  --sp-8: 32px;
+  --sp-10: 40px;
+  --sp-12: 48px;
+
+  /* Radii */
+  --r-sm: 10px;
+  --r-md: 16px;
+  --r-lg: 22px;
+  --r-pill: 9999px;
+
+  /* Gallery Elevation */
+  --shadow-frame: 0 24px 60px rgb(56 18 24 / 8%), 0 2px 10px rgb(56 18 24 / 4%);
+  --shadow-float: 0 14px 34px rgb(56 18 24 / 9%), 0 2px 6px rgb(56 18 24 / 4%);
+  --shadow-sheet: 0 28px 72px rgb(56 18 24 / 18%), 0 4px 16px rgb(56 18 24 / 6%);
+  --focus-ring: 0 0 0 3px rgb(181 77 53 / 18%);
+
+  font-family: var(--font-sans);
+  color: var(--ink);
+  background: var(--surround);
+  font-synthesis: none;
+  text-rendering: optimizeLegibility;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  font-optical-sizing: auto;
+  font-weight: 450;
+  font-variant-numeric: tabular-nums;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+body {
+  min-width: 320px;
+  min-height: 100vh;
+  margin: 0;
+  color: var(--ink);
+  background: var(--surround);
+  line-height: 1.5;
+}
+
+button,
+input,
+select,
+textarea {
+  font: inherit;
+}
+
+button,
+a {
+  -webkit-tap-highlight-color: transparent;
+}
+
+button {
+  cursor: pointer;
+}
+
+a {
+  color: inherit;
+}
+
+:focus-visible {
+  outline: 2px solid var(--terracotta);
+  outline-offset: 2px;
+}
+
+::selection {
+  background: var(--peach);
+  color: var(--oxblood-ink);
+}
