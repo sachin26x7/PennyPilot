@@ -81,36 +81,21 @@ Configure the existing Render **Web Service** with:
 
 - **Root Directory:** `backend`
 - **Build Command:** `pip install -r requirements.txt`
-- **Start Command:** `bash start.sh`
+- **Start Command:** `python manage.py migrate --noinput && gunicorn config.wsgi:application --bind 0.0.0.0:$PORT`
 - **Health Check Path:** `/api/health/`
-- **Persistent Disk:** name `pennypilot-data`, mount path `/var/data`, size at
-  least `1 GB` (use a Render instance plan that supports persistent disks)
-- **Environment variable:** `DATABASE_PATH=/var/data/db.sqlite3`
+- **Environment variable:** `DATABASE_PATH=/opt/render/project/src/backend/db.sqlite3`
 
-`start.sh` resolves the configured path once, exports that exact absolute path
-for every Django management command, checks the application, applies all
-pending migrations, verifies `accounts_user`, and only then starts Gunicorn.
-Do not configure a separate pre-deploy migration command or a different
-Gunicorn-only start command. Render's persistent disk must be mounted before
-the service starts; settings deliberately fail instead of falling back to an
-ephemeral database when the Render disk configuration is missing.
+No Persistent Disk is required for this configuration. The start command
+applies migrations before Gunicorn starts. If `DATABASE_PATH` is unset or
+empty, settings use the local database at `backend/db.sqlite3`.
 
-The backend defaults to the existing local SQLite database at
-`backend/db.sqlite3`. Render uses only `/var/data/db.sqlite3`; the settings
-reject other Render paths. The startup script also refuses to create a new
-production SQLite file if that file is missing. Before switching an existing
-service to the disk, back up its current database, stop writes, copy the
-database to `/var/data/db.sqlite3` on the mounted disk, and confirm the copy is
-present before deploying. Do not copy a live SQLite file while the application
-is writing to it. If the production database is missing, restore the backup
-first; do not remove the startup guard to make deployment proceed.
-
-Once the existing database is on the persistent disk, every deployment
-automatically applies the checked-in migrations to it before serving traffic.
-`migrate` applies only unapplied migrations and does not reset or replace the
-database. The existing `accounts.0001_initial` migration creates
-`accounts_user`; `accounts` migrations `0002`–`0005` are subsequent changes,
-and `0005` drops only the obsolete `EmailVerification` table.
+Render's filesystem is ephemeral without a Persistent Disk. SQLite remains
+usable, but data stored at the configured path can be lost when the service is
+re-deployed or its instance is replaced; back up important data and do not
+treat this setup as durable production storage. Migrations update the selected
+database in place and do not reset it. The existing `accounts.0001_initial`
+migration creates `accounts_user`; `accounts.0005` removes only the obsolete
+`EmailVerification` table.
 
 The checked-in settings currently support SQLite only; switching to a managed
 PostgreSQL database requires adding a PostgreSQL driver and database URL
@@ -122,8 +107,8 @@ Set these Render environment variables (never commit their values):
 - `DJANGO_DEBUG`: `false`.
 - `DJANGO_ALLOWED_HOSTS`: comma-separated hostnames if
   `RENDER_EXTERNAL_HOSTNAME` does not cover the service's public hostname.
-- `DATABASE_PATH`: required on Render and must be
-  `/var/data/db.sqlite3`; local development leaves it unset to keep using
+- `DATABASE_PATH`: optional; for the Render configuration above use
+  `/opt/render/project/src/backend/db.sqlite3`. Locally, leave it unset to use
   `backend/db.sqlite3`.
 - `CORS_ALLOWED_ORIGINS`: the browser-facing frontend origin(s); not needed
   when the frontend accesses the API only through the same-origin Netlify

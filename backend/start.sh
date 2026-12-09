@@ -8,8 +8,13 @@ cd "$SCRIPT_DIR"
 echo "[PennyPilot] Working directory: $(pwd)"
 ACTIVE_DATABASE_PATH="$(python -c "from config import settings; print(settings.DATABASES['default']['NAME'])")"
 export DATABASE_PATH="$ACTIVE_DATABASE_PATH"
-echo "[PennyPilot] Active SQLite database: $ACTIVE_DATABASE_PATH (exists=$([[ -f "$ACTIVE_DATABASE_PATH" ]] && echo true || echo false))"
-if [[ -n "${RENDER_EXTERNAL_HOSTNAME:-}" && ! -f "$ACTIVE_DATABASE_PATH" ]]; then
+if [[ -f "$ACTIVE_DATABASE_PATH" ]]; then
+  DATABASE_EXISTS=true
+else
+  DATABASE_EXISTS=false
+fi
+echo "[PennyPilot] Active SQLite database: $ACTIVE_DATABASE_PATH (exists=$DATABASE_EXISTS)"
+if [[ "${RENDER:-}" == "true" || -n "${RENDER_EXTERNAL_HOSTNAME:-}" ]] && [[ ! -f "$ACTIVE_DATABASE_PATH" ]]; then
   echo "[PennyPilot] Refusing to initialize a missing production database at $ACTIVE_DATABASE_PATH. Restore the existing database to the persistent disk before deploying." >&2
   exit 1
 fi

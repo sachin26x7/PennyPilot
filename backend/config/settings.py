@@ -75,40 +75,11 @@ ASGI_APPLICATION = "config.asgi.application"
 USE_X_FORWARDED_HOST = True
 SECURE_PROXY_SSL_HEADER = ("HTTP_X_FORWARDED_PROTO", "https")
 
-_db_env_path = os.environ.get("DATABASE_PATH", "").strip()
-is_render_service = (
-    os.environ.get("RENDER", "").strip().lower() == "true" or bool(render_hostname)
-)
-if _db_env_path:
-    _candidate_db = Path(_db_env_path)
-    DATABASE_PATH = (
-        _candidate_db
-        if _candidate_db.is_absolute()
-        else (BASE_DIR / _candidate_db).resolve()
-    )
-elif is_render_service:
-    raise ImproperlyConfigured(
-        "Set DATABASE_PATH=/var/data/db.sqlite3 for the Render persistent disk."
-    )
-else:
-    DATABASE_PATH = (BASE_DIR / "db.sqlite3").resolve()
-
-if is_render_service:
-    if DATABASE_PATH != Path("/var/data/db.sqlite3"):
-        raise ImproperlyConfigured(
-            "Render SQLite must use DATABASE_PATH=/var/data/db.sqlite3."
-        )
-    if not DATABASE_PATH.parent.is_dir():
-        raise ImproperlyConfigured(
-            "The Render persistent disk must be mounted at /var/data."
-        )
-else:
-    try:
-        DATABASE_PATH.parent.mkdir(parents=True, exist_ok=True)
-    except OSError as exc:
-        raise ImproperlyConfigured(
-            f"Cannot create SQLite directory {DATABASE_PATH.parent}: {exc}"
-        ) from exc
+DATABASE_PATH = os.environ.get("DATABASE_PATH") or os.path.join(BASE_DIR, "db.sqlite3")
+if not os.path.isabs(DATABASE_PATH):
+    DATABASE_PATH = os.path.join(BASE_DIR, DATABASE_PATH)
+DATABASE_PATH = os.path.abspath(DATABASE_PATH)
+os.makedirs(os.path.dirname(DATABASE_PATH), exist_ok=True)
 
 DATABASES = {
     "default": {
