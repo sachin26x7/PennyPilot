@@ -1,4 +1,6 @@
-from django.db import transaction
+import logging
+
+from django.db import IntegrityError, OperationalError, transaction
 from rest_framework import generics, permissions, status
 from rest_framework.response import Response
 from rest_framework.throttling import AnonRateThrottle
@@ -17,6 +19,9 @@ from .serializers import (
 )
 
 
+logger = logging.getLogger(__name__)
+
+
 class RegisterView(generics.CreateAPIView):
     serializer_class = RegisterSerializer
     permission_classes = [permissions.AllowAny]
@@ -24,8 +29,28 @@ class RegisterView(generics.CreateAPIView):
 
     def create(self, request, *args, **kwargs):
         serializer = self.get_serializer(data=request.data)
-        serializer.is_valid(raise_exception=True)
-        user = serializer.save()
+        try:
+            serializer.is_valid(raise_exception=True)
+            user = serializer.save()
+        except OperationalError:
+            logger.exception(
+                "Registration failed because the database is unavailable or not migrated."
+            )
+            return Response(
+                {
+                    "detail": (
+                        "Registration is temporarily unavailable. Please try again later."
+                    )
+                },
+                status=status.HTTP_503_SERVICE_UNAVAILABLE,
+            )
+        except IntegrityError:
+            logger.exception("Registration failed due to a database integrity constraint.")
+            return Response(
+                {"detail": "Account data conflicts with a database constraint."},
+                status=status.HTTP_409_CONFLICT,
+            )
+
         refresh = RefreshToken.for_user(user)
         return Response(
             {

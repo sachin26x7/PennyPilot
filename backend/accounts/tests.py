@@ -1,6 +1,8 @@
+from unittest.mock import patch
+
 from django.contrib.auth import get_user_model
 from django.core.cache import cache
-from django.db import IntegrityError, transaction
+from django.db import IntegrityError, OperationalError, transaction
 from django.test import TestCase
 from rest_framework.test import APIClient
 
@@ -13,6 +15,54 @@ class AuthenticationApiTests(TestCase):
     def setUp(self):
         cache.clear()
         self.client = APIClient()
+
+    @patch(
+        "accounts.views.RegisterSerializer.is_valid",
+        side_effect=OperationalError("no such table: accounts_user"),
+    )
+    def test_registration_logs_database_errors_and_returns_service_unavailable(
+        self, mock_is_valid
+    ):
+        with self.assertLogs("accounts.views", level="ERROR") as logged:
+            response = self.client.post(
+                "/api/auth/register/",
+                {
+                    "username": "alex",
+                    "email": "alex@example.com",
+                    "password": "A-safe-password-9842!",
+                },
+                format="json",
+            )
+
+        self.assertEqual(response.status_code, 503)
+        self.assertEqual(
+            response.data["detail"],
+            "Registration is temporarily unavailable. Please try again later.",
+        )
+        self.assertIn("no such table: accounts_user", "\n".join(logged.output))
+        mock_is_valid.assert_called_once_with(raise_exception=True)
+
+    @patch(
+        "accounts.views.RegisterSerializer.save",
+        side_effect=IntegrityError("UNIQUE constraint failed: accounts_user.username"),
+    )
+    def test_registration_reports_database_constraint_conflicts(self, mock_save):
+        response = self.client.post(
+            "/api/auth/register/",
+            {
+                "username": "alex",
+                "email": "alex@example.com",
+                "password": "A-safe-password-9842!",
+            },
+            format="json",
+        )
+
+        self.assertEqual(response.status_code, 409)
+        self.assertEqual(
+            response.data["detail"],
+            "Account data conflicts with a database constraint.",
+        )
+        mock_save.assert_called_once()
 
     def test_registration_creates_active_user_and_returns_tokens_immediately(self):
         response = self.client.post(

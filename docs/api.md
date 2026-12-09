@@ -123,6 +123,9 @@ month had no expenses.
 ## Error behavior and limits
 
 Validation errors return `400`; missing or invalid credentials return `401`;
+registration returns `409` for a database constraint conflict and `503` when
+the database is unavailable or its schema is not ready. Database exceptions
+are recorded in backend logs; sensitive details are not returned to clients.
 anonymous endpoints are limited to 30 requests per minute and authenticated
 requests to 120 requests per minute. Limits are configurable through DRF
 settings. Do not send access or refresh tokens to logs or third-party services.
