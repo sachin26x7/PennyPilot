@@ -196,6 +196,9 @@ def extract_receipt_from_image(file_bytes, mime_type, user):
     except (KeyError, IndexError, TypeError) as exc:
         raise AIProviderError("Receipt OCR returned an empty response.") from exc
 
+    if not isinstance(raw_out, str) or not raw_out.strip():
+        raise AIProviderError("Receipt OCR returned an empty response.")
+
     try:
         parsed = json.loads(_strip_json_fences(raw_out))
     except json.JSONDecodeError as exc:

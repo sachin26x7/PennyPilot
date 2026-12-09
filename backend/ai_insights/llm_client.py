@@ -121,7 +121,9 @@ def generate_grounded_reply(user_message, financial_context, history=None):
     }
     data = _http_post_json(url, payload, headers, timeout)
     try:
-        text = data["choices"][0]["message"]["content"].strip()
+        text = data["choices"][0]["message"]["content"]
     except (KeyError, IndexError, TypeError) as exc:
         raise AIProviderError("The AI provider returned an empty response.") from exc
-    return text
+    if not isinstance(text, str) or not text.strip():
+        raise AIProviderError("The AI provider returned an empty response.")
+    return text.strip()

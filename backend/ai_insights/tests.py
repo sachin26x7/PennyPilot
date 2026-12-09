@@ -210,3 +210,19 @@ class AIChatbotTests(TestCase):
         with patch("urllib.request.urlopen", side_effect=URLError("offline")):
             with self.assertRaises(AIProviderError):
                 _http_post_json("https://example.test", {}, {}, 1)
+
+    @override_settings(AI_API_KEY="test-key", AI_PROVIDER="groq")
+    @patch("ai_insights.llm_client._http_post_json")
+    def test_chat_maps_malformed_provider_content_to_gateway_error(self, mock_post):
+        mock_post.return_value = {"choices": [{"message": {"content": None}}]}
+        self.client.force_authenticate(user=self.user)
+
+        response = self.client.post(
+            "/api/ai/chat/",
+            {"message": "Summarize my spending."},
+            format="json",
+        )
+
+        self.assertEqual(response.status_code, 502)
+        self.assertEqual(response.data["detail"], "The AI provider returned an empty response.")
+        self.assertEqual(ChatSession.objects.count(), 0)

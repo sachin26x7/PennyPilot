@@ -7,6 +7,7 @@ from django.db import IntegrityError, transaction
 from django.test import TestCase, override_settings
 from rest_framework.test import APIClient
 
+from ai_insights.llm_client import AIProviderError
 from .models import Expense, Income
 from .receipt_parser import extract_receipt_from_image
 from .serializers import ExpenseSerializer
@@ -422,3 +423,11 @@ class AutoCategorizationAndReceiptTests(TestCase):
             mock_post.call_args.args[1]["model"],
             "qwen/qwen3.8-27b",
         )
+
+    @override_settings(AI_API_KEY="test-key", AI_PROVIDER="groq")
+    @patch("expenses.receipt_parser._http_post_json")
+    def test_receipt_vision_rejects_malformed_provider_content(self, mock_post):
+        mock_post.return_value = {"choices": [{"message": {"content": None}}]}
+
+        with self.assertRaises(AIProviderError):
+            extract_receipt_from_image(b"image bytes", "image/png", self.user)

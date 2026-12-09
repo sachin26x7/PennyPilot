@@ -45,7 +45,7 @@ Run backend checks and tests from the repository root:
 $env:DJANGO_SECRET_KEY = "test-only-secret-key"
 $env:DJANGO_DEBUG = "true"
 python backend\manage.py check
-python backend\manage.py test accounts expenses budgets
+python backend\manage.py test accounts expenses budgets analytics ai_insights reports
 ```
 
 ## Frontend quick start
@@ -74,6 +74,59 @@ same-origin proxy too. If the backend host changes, update the destination in
 `ALLOWED_HOSTS` automatically; for other hosts, set `DJANGO_ALLOWED_HOSTS`
 to a comma-separated allowlist. Add any additional browser origins to
 `CORS_ALLOWED_ORIGINS` as a comma-separated list.
+
+## Render backend deployment
+
+The backend defaults to SQLite at `backend/db.sqlite3`. Render's service
+filesystem is not persistent unless a persistent disk is attached. To retain
+SQLite, attach a disk mounted at `/var/data` and set `DATABASE_PATH` to
+`/var/data/db.sqlite3`. Back up and copy the existing production database to
+that disk before switching `DATABASE_PATH`; do not point the running service
+at a new empty database if production data must be retained. Without a
+persistent disk, this SQLite configuration is not safe for production.
+
+For the current auth 500, back up the existing production database, then run
+`python manage.py migrate --noinput` in the Render Shell from the backend
+service root. This applies the checked-in migrations to that database; it
+does not reset or replace it. If that command reports a database connection
+or filesystem error, resolve that before restarting the service. After
+attaching a disk and copying the existing database to it, set `DATABASE_PATH`
+and run migrations against that selected file too. One existing migration
+drops the obsolete `EmailVerification` table; the user, expense, and budget
+tables are not dropped.
+
+For future deployments, configure Render to run migrations before Gunicorn,
+or use its pre-deploy command if available. For a service rooted at `backend`,
+the start command is:
+
+```sh
+python manage.py migrate --noinput && gunicorn config.wsgi:application --bind 0.0.0.0:$PORT
+```
+
+The checked-in settings currently support SQLite only; switching to a managed
+PostgreSQL database requires adding a PostgreSQL driver and database URL
+configuration first.
+
+Set these Render environment variables (never commit their values):
+
+- `DJANGO_SECRET_KEY`: a unique, random production secret.
+- `DJANGO_DEBUG`: `false`.
+- `DJANGO_ALLOWED_HOSTS`: comma-separated hostnames if
+  `RENDER_EXTERNAL_HOSTNAME` does not cover the service's public hostname.
+- `CORS_ALLOWED_ORIGINS`: the browser-facing frontend origin(s); not needed
+  when the frontend accesses the API only through the same-origin Netlify
+  proxy.
+- `GROQ_API_KEY`: required to use Groq-powered chat and image receipt OCR.
+- `AI_PROVIDER`: `groq` when using `GROQ_API_KEY` (optional; inferred when a
+  Groq key is present).
+- `DATABASE_PATH`: only when SQLite is on a mounted persistent disk.
+
+Email settings (`EMAIL_HOST`, `EMAIL_PORT`, `EMAIL_HOST_USER`,
+`EMAIL_HOST_PASSWORD`, `EMAIL_USE_TLS`, `EMAIL_USE_SSL`,
+`DJANGO_DEFAULT_FROM_EMAIL`) are optional unless an email feature is enabled.
+`FRONTEND_URL` is only needed for email links. The backend reads the older
+`BASE_URL` name for AI endpoint compatibility; prefer `AI_BASE_URL` if a
+custom compatible provider URL is needed.
 
 ## Architecture and data model
 

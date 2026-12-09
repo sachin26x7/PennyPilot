@@ -6,7 +6,7 @@ from dotenv import load_dotenv
 
 
 BASE_DIR = Path(__file__).resolve().parent.parent
-load_dotenv(BASE_DIR / ".env", override=True)
+load_dotenv(BASE_DIR / ".env", override=False)
 
 SECRET_KEY = os.environ.get("DJANGO_SECRET_KEY")
 if not SECRET_KEY:
@@ -75,7 +75,7 @@ ASGI_APPLICATION = "config.asgi.application"
 DATABASES = {
     "default": {
         "ENGINE": "django.db.backends.sqlite3",
-        "NAME": BASE_DIR / "db.sqlite3",
+        "NAME": Path(os.environ.get("DATABASE_PATH") or BASE_DIR / "db.sqlite3"),
     }
 }
 
@@ -187,5 +187,5 @@ AI_VISION_MODEL = os.environ.get(
     "AI_VISION_MODEL",
     "qwen/qwen3.8-27b" if AI_PROVIDER == "groq" else AI_MODEL,
 ).strip()
-AI_BASE_URL = os.environ.get("AI_BASE_URL", "").strip()
+AI_BASE_URL = (os.environ.get("AI_BASE_URL") or os.environ.get("BASE_URL", "")).strip()
 AI_TIMEOUT_SECONDS = int(os.environ.get("AI_TIMEOUT_SECONDS", "25"))
