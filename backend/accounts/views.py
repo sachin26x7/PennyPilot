@@ -1,6 +1,7 @@
 import logging
 
 from django.db import IntegrityError, OperationalError, connection, transaction
+from django.db.migrations.executor import MigrationExecutor
 from rest_framework import generics, permissions, status
 from rest_framework.response import Response
 from rest_framework.throttling import AnonRateThrottle
@@ -64,7 +65,7 @@ class RegisterView(generics.CreateAPIView):
 
 
 class HealthCheckView(APIView):
-    """Lightweight readiness endpoint verifying DB connectivity and accounts_user table."""
+    """Readiness check verifying DB connection, pending migrations, and accounts_user table."""
 
     permission_classes = [permissions.AllowAny]
     authentication_classes = []
@@ -75,6 +76,9 @@ class HealthCheckView(APIView):
             with connection.cursor() as cursor:
                 cursor.execute("SELECT 1")
             tables = set(connection.introspection.table_names())
+            executor = MigrationExecutor(connection)
+            targets = executor.loader.graph.leaf_nodes()
+            pending_count = len(executor.migration_plan(targets))
         except OperationalError:
             logger.exception("Database health check failed.")
             return Response(
@@ -82,18 +86,25 @@ class HealthCheckView(APIView):
                     "status": "unavailable",
                     "database": "error",
                     "accounts_user_table": False,
+                    "migrations_applied": False,
                 },
                 status=status.HTTP_503_SERVICE_UNAVAILABLE,
             )
 
         has_user_table = "accounts_user" in tables
-        if not has_user_table:
-            logger.error("Database health check failed: accounts_user table is missing.")
+        migrations_applied = pending_count == 0
+        if not has_user_table or not migrations_applied:
+            logger.error(
+                "Database health check failed (accounts_user=%s, pending_migrations=%d).",
+                has_user_table,
+                pending_count,
+            )
             return Response(
                 {
                     "status": "unavailable",
                     "database": "unmigrated",
-                    "accounts_user_table": False,
+                    "accounts_user_table": has_user_table,
+                    "migrations_applied": migrations_applied,
                 },
                 status=status.HTTP_503_SERVICE_UNAVAILABLE,
             )
@@ -103,6 +114,7 @@ class HealthCheckView(APIView):
                 "status": "ok",
                 "database": "connected",
                 "accounts_user_table": True,
+                "migrations_applied": True,
             },
             status=status.HTTP_200_OK,
         )

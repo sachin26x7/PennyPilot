@@ -259,6 +259,7 @@ class AuthenticationApiTests(TestCase):
         self.assertEqual(ok_res.status_code, 200)
         self.assertEqual(ok_res.data["status"], "ok")
         self.assertTrue(ok_res.data["accounts_user_table"])
+        self.assertTrue(ok_res.data["migrations_applied"])
 
         with patch(
             "accounts.views.connection.introspection.table_names",
@@ -267,3 +268,11 @@ class AuthenticationApiTests(TestCase):
             missing_res = self.client.get("/api/health/")
         self.assertEqual(missing_res.status_code, 503)
         self.assertFalse(missing_res.data["accounts_user_table"])
+
+        with patch(
+            "accounts.views.MigrationExecutor.migration_plan",
+            return_value=[("accounts", "fake_pending")],
+        ):
+            pending_res = self.client.get("/api/health/")
+        self.assertEqual(pending_res.status_code, 503)
+        self.assertFalse(pending_res.data["migrations_applied"])

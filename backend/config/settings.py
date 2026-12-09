@@ -77,12 +77,26 @@ SECURE_PROXY_SSL_HEADER = ("HTTP_X_FORWARDED_PROTO", "https")
 
 _db_env_path = os.environ.get("DATABASE_PATH", "").strip()
 if _db_env_path:
-    DATABASE_PATH = Path(_db_env_path)
+    _candidate_db = Path(_db_env_path)
+    DATABASE_PATH = (
+        _candidate_db
+        if _candidate_db.is_absolute()
+        else (BASE_DIR / _candidate_db).resolve()
+    )
 elif Path("/var/data").is_dir():
     DATABASE_PATH = Path("/var/data/db.sqlite3")
 else:
-    DATABASE_PATH = BASE_DIR / "db.sqlite3"
-DATABASE_PATH.parent.mkdir(parents=True, exist_ok=True)
+    DATABASE_PATH = (BASE_DIR / "db.sqlite3").resolve()
+
+try:
+    DATABASE_PATH.parent.mkdir(parents=True, exist_ok=True)
+except OSError as exc:
+    import warnings
+
+    warnings.warn(
+        f"Could not create SQLite parent directory {DATABASE_PATH.parent}: {exc}",
+        RuntimeWarning,
+    )
 
 DATABASES = {
     "default": {
