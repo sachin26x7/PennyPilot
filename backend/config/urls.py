@@ -9,6 +9,7 @@ from rest_framework.routers import DefaultRouter
 from rest_framework_simplejwt.views import TokenRefreshView
 
 from accounts.views import (
+    HealthCheckView,
     LoginView,
     LogoutView,
     MeView,
@@ -67,6 +68,7 @@ router.register("scenarios", FinancialScenarioViewSet, basename="scenario")
 
 urlpatterns = [
     path("admin/", admin.site.urls),
+    path("api/health/", HealthCheckView.as_view(), name="api-health"),
     path("api/auth/register/", RegisterView.as_view(), name="auth-register"),
     path("api/auth/login/", LoginView.as_view(), name="auth-login"),
     path("api/auth/token/refresh/", TokenRefreshView.as_view(), name="token-refresh"),

@@ -253,3 +253,17 @@ class AuthenticationApiTests(TestCase):
             "/api/auth/password-reset/confirm/",
         ):
             self.assertEqual(self.client.post(path, {}, format="json").status_code, 404)
+
+    def test_health_check_verifies_database_and_user_table(self):
+        ok_res = self.client.get("/api/health/")
+        self.assertEqual(ok_res.status_code, 200)
+        self.assertEqual(ok_res.data["status"], "ok")
+        self.assertTrue(ok_res.data["accounts_user_table"])
+
+        with patch(
+            "accounts.views.connection.introspection.table_names",
+            return_value=["django_migrations"],
+        ):
+            missing_res = self.client.get("/api/health/")
+        self.assertEqual(missing_res.status_code, 503)
+        self.assertFalse(missing_res.data["accounts_user_table"])

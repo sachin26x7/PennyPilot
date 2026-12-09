@@ -72,10 +72,25 @@ TEMPLATES = [
 WSGI_APPLICATION = "config.wsgi.application"
 ASGI_APPLICATION = "config.asgi.application"
 
+USE_X_FORWARDED_HOST = True
+SECURE_PROXY_SSL_HEADER = ("HTTP_X_FORWARDED_PROTO", "https")
+
+_db_env_path = os.environ.get("DATABASE_PATH", "").strip()
+if _db_env_path:
+    DATABASE_PATH = Path(_db_env_path)
+elif Path("/var/data").is_dir():
+    DATABASE_PATH = Path("/var/data/db.sqlite3")
+else:
+    DATABASE_PATH = BASE_DIR / "db.sqlite3"
+DATABASE_PATH.parent.mkdir(parents=True, exist_ok=True)
+
 DATABASES = {
     "default": {
         "ENGINE": "django.db.backends.sqlite3",
-        "NAME": Path(os.environ.get("DATABASE_PATH") or BASE_DIR / "db.sqlite3"),
+        "NAME": DATABASE_PATH,
+        "OPTIONS": {
+            "timeout": 20,
+        },
     }
 }
 
@@ -134,13 +149,20 @@ SIMPLE_JWT = {
     "AUTH_HEADER_TYPES": ("Bearer",),
 }
 
+FRONTEND_URL = os.environ.get("FRONTEND_URL", "http://localhost:5173").strip().rstrip("/")
+
 CORS_ALLOWED_ORIGINS = [
-    origin.strip()
+    origin.strip().rstrip("/")
     for origin in os.environ.get("CORS_ALLOWED_ORIGINS", "http://localhost:5173").split(",")
     if origin.strip()
 ]
-if "http://localhost:5173" not in CORS_ALLOWED_ORIGINS:
-    CORS_ALLOWED_ORIGINS.append("http://localhost:5173")
+for _origin in (
+    "http://localhost:5173",
+    "https://taupe-bienenstitch-c1959f.netlify.app",
+    FRONTEND_URL,
+):
+    if _origin and _origin not in CORS_ALLOWED_ORIGINS and _origin.startswith(("http://", "https://")):
+        CORS_ALLOWED_ORIGINS.append(_origin)
 
 EMAIL_HOST = os.environ.get("EMAIL_HOST", "localhost")
 EMAIL_PORT = int(os.environ.get("EMAIL_PORT", "25"))
@@ -161,7 +183,6 @@ DEFAULT_FROM_EMAIL = (
     or EMAIL_HOST_USER
     or "noreply@pennypilot.local"
 )
-FRONTEND_URL = os.environ.get("FRONTEND_URL", "http://localhost:5173")
 
 GROQ_API_KEY = os.environ.get("GROQ_API_KEY", "").strip()
 OPENAI_API_KEY = os.environ.get("OPENAI_API_KEY", "").strip()
@@ -187,5 +208,5 @@ AI_VISION_MODEL = os.environ.get(
     "AI_VISION_MODEL",
     "qwen/qwen3.8-27b" if AI_PROVIDER == "groq" else AI_MODEL,
 ).strip()
-AI_BASE_URL = (os.environ.get("AI_BASE_URL") or os.environ.get("BASE_URL", "")).strip()
+AI_BASE_URL = os.environ.get("AI_BASE_URL", "").strip()
 AI_TIMEOUT_SECONDS = int(os.environ.get("AI_TIMEOUT_SECONDS", "25"))

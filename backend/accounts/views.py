@@ -1,6 +1,6 @@
 import logging
 
-from django.db import IntegrityError, OperationalError, transaction
+from django.db import IntegrityError, OperationalError, connection, transaction
 from rest_framework import generics, permissions, status
 from rest_framework.response import Response
 from rest_framework.throttling import AnonRateThrottle
@@ -63,10 +63,71 @@ class RegisterView(generics.CreateAPIView):
         )
 
 
+class HealthCheckView(APIView):
+    """Lightweight readiness endpoint verifying DB connectivity and accounts_user table."""
+
+    permission_classes = [permissions.AllowAny]
+    authentication_classes = []
+    throttle_classes = []
+
+    def get(self, request):
+        try:
+            with connection.cursor() as cursor:
+                cursor.execute("SELECT 1")
+            tables = set(connection.introspection.table_names())
+        except OperationalError:
+            logger.exception("Database health check failed.")
+            return Response(
+                {
+                    "status": "unavailable",
+                    "database": "error",
+                    "accounts_user_table": False,
+                },
+                status=status.HTTP_503_SERVICE_UNAVAILABLE,
+            )
+
+        has_user_table = "accounts_user" in tables
+        if not has_user_table:
+            logger.error("Database health check failed: accounts_user table is missing.")
+            return Response(
+                {
+                    "status": "unavailable",
+                    "database": "unmigrated",
+                    "accounts_user_table": False,
+                },
+                status=status.HTTP_503_SERVICE_UNAVAILABLE,
+            )
+
+        return Response(
+            {
+                "status": "ok",
+                "database": "connected",
+                "accounts_user_table": True,
+            },
+            status=status.HTTP_200_OK,
+        )
+
+
 class LoginView(TokenObtainPairView):
     serializer_class = EmailOrUsernameTokenObtainPairSerializer
     permission_classes = [permissions.AllowAny]
     throttle_classes = [AnonRateThrottle]
+
+    def post(self, request, *args, **kwargs):
+        try:
+            return super().post(request, *args, **kwargs)
+        except OperationalError:
+            logger.exception(
+                "Login failed because the database is unavailable or not migrated."
+            )
+            return Response(
+                {
+                    "detail": (
+                        "Sign-in is temporarily unavailable. Please try again later."
+                    )
+                },
+                status=status.HTTP_503_SERVICE_UNAVAILABLE,
+            )
 
 
 class LogoutView(APIView):
