@@ -43,6 +43,7 @@ INSTALLED_APPS = [
 
 MIDDLEWARE = [
     "django.middleware.security.SecurityMiddleware",
+    "whitenoise.middleware.WhiteNoiseMiddleware",
     "django.contrib.sessions.middleware.SessionMiddleware",
     "corsheaders.middleware.CorsMiddleware",
     "django.middleware.common.CommonMiddleware",
@@ -75,6 +76,26 @@ ASGI_APPLICATION = "config.asgi.application"
 USE_X_FORWARDED_HOST = True
 SECURE_PROXY_SSL_HEADER = ("HTTP_X_FORWARDED_PROTO", "https")
 
+_is_render = bool(os.environ.get("RENDER", "").strip())
+SECURE_SSL_REDIRECT = (
+    os.environ.get("DJANGO_SECURE_SSL_REDIRECT", "true" if _is_render else "false").lower() == "true"
+)
+SESSION_COOKIE_SECURE = (
+    os.environ.get("DJANGO_SESSION_COOKIE_SECURE", "true" if _is_render else "false").lower() == "true"
+)
+CSRF_COOKIE_SECURE = (
+    os.environ.get("DJANGO_CSRF_COOKIE_SECURE", "true" if _is_render else "false").lower() == "true"
+)
+SECURE_HSTS_SECONDS = int(
+    os.environ.get("DJANGO_SECURE_HSTS_SECONDS", "31536000" if _is_render else "0")
+)
+SECURE_HSTS_INCLUDE_SUBDOMAINS = (
+    os.environ.get("DJANGO_SECURE_HSTS_INCLUDE_SUBDOMAINS", "true" if _is_render else "false").lower() == "true"
+)
+SECURE_HSTS_PRELOAD = (
+    os.environ.get("DJANGO_SECURE_HSTS_PRELOAD", "true" if _is_render else "false").lower() == "true"
+)
+
 DATABASE_PATH = os.environ.get("DATABASE_PATH") or os.path.join(BASE_DIR, "db.sqlite3")
 if not os.path.isabs(DATABASE_PATH):
     DATABASE_PATH = os.path.join(BASE_DIR, DATABASE_PATH)
@@ -106,6 +127,15 @@ USE_I18N = True
 USE_TZ = True
 
 STATIC_URL = "static/"
+STATIC_ROOT = BASE_DIR / "staticfiles"
+STORAGES = {
+    "default": {
+        "BACKEND": "django.core.files.storage.FileSystemStorage",
+    },
+    "staticfiles": {
+        "BACKEND": "whitenoise.storage.CompressedManifestStaticFilesStorage",
+    },
+}
 DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
 
 REST_FRAMEWORK = {
@@ -160,6 +190,20 @@ for _origin in (
 ):
     if _origin and _origin not in CORS_ALLOWED_ORIGINS and _origin.startswith(("http://", "https://")):
         CORS_ALLOWED_ORIGINS.append(_origin)
+
+CSRF_TRUSTED_ORIGINS = [
+    origin.strip().rstrip("/")
+    for origin in os.environ.get("CSRF_TRUSTED_ORIGINS", "").split(",")
+    if origin.strip()
+]
+for _origin in (
+    "http://localhost:5173",
+    "https://taupe-bienenstitch-c1959f.netlify.app",
+    f"https://{render_hostname}" if render_hostname else "",
+    FRONTEND_URL,
+):
+    if _origin and _origin not in CSRF_TRUSTED_ORIGINS and _origin.startswith(("http://", "https://")):
+        CSRF_TRUSTED_ORIGINS.append(_origin)
 
 EMAIL_HOST = os.environ.get("EMAIL_HOST", "localhost")
 EMAIL_PORT = int(os.environ.get("EMAIL_PORT", "25"))

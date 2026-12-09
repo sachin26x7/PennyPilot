@@ -3,4 +3,5 @@ __pycache__/
 *.sqlite3
 .venv/
 venv/
+staticfiles/
 .env
