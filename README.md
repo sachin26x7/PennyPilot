@@ -77,31 +77,40 @@ to a comma-separated allowlist. Add any additional browser origins to
 
 ## Render backend deployment
 
-The backend defaults to SQLite at `backend/db.sqlite3`. Render's service
-filesystem is not persistent unless a persistent disk is attached. To retain
-SQLite, attach a disk mounted at `/var/data` and set `DATABASE_PATH` to
-`/var/data/db.sqlite3`. Back up and copy the existing production database to
-that disk before switching `DATABASE_PATH`; do not point the running service
-at a new empty database if production data must be retained. Without a
-persistent disk, this SQLite configuration is not safe for production.
+Configure the existing Render **Web Service** with:
 
-For the current auth 500, back up the existing production database, then run
-`python manage.py migrate --noinput` in the Render Shell from the backend
-service root. This applies the checked-in migrations to that database; it
-does not reset or replace it. If that command reports a database connection
-or filesystem error, resolve that before restarting the service. After
-attaching a disk and copying the existing database to it, set `DATABASE_PATH`
-and run migrations against that selected file too. One existing migration
-drops the obsolete `EmailVerification` table; the user, expense, and budget
-tables are not dropped.
+- **Root Directory:** `backend`
+- **Build Command:** `pip install -r requirements.txt`
+- **Start Command:** `bash start.sh`
+- **Health Check Path:** `/api/health/`
+- **Persistent Disk:** name `pennypilot-data`, mount path `/var/data`, size at
+  least `1 GB` (use a Render instance plan that supports persistent disks)
+- **Environment variable:** `DATABASE_PATH=/var/data/db.sqlite3`
 
-For future deployments, configure Render to run migrations before Gunicorn,
-or use its pre-deploy command if available. For a service rooted at `backend`,
-the start command is:
+`start.sh` resolves the configured path once, exports that exact absolute path
+for every Django management command, checks the application, applies all
+pending migrations, verifies `accounts_user`, and only then starts Gunicorn.
+Do not configure a separate pre-deploy migration command or a different
+Gunicorn-only start command. Render's persistent disk must be mounted before
+the service starts; settings deliberately fail instead of falling back to an
+ephemeral database when the Render disk configuration is missing.
 
-```sh
-python manage.py migrate --noinput && gunicorn config.wsgi:application --bind 0.0.0.0:$PORT
-```
+The backend defaults to the existing local SQLite database at
+`backend/db.sqlite3`. Render uses only `/var/data/db.sqlite3`; the settings
+reject other Render paths. The startup script also refuses to create a new
+production SQLite file if that file is missing. Before switching an existing
+service to the disk, back up its current database, stop writes, copy the
+database to `/var/data/db.sqlite3` on the mounted disk, and confirm the copy is
+present before deploying. Do not copy a live SQLite file while the application
+is writing to it. If the production database is missing, restore the backup
+first; do not remove the startup guard to make deployment proceed.
+
+Once the existing database is on the persistent disk, every deployment
+automatically applies the checked-in migrations to it before serving traffic.
+`migrate` applies only unapplied migrations and does not reset or replace the
+database. The existing `accounts.0001_initial` migration creates
+`accounts_user`; `accounts` migrations `0002`–`0005` are subsequent changes,
+and `0005` drops only the obsolete `EmailVerification` table.
 
 The checked-in settings currently support SQLite only; switching to a managed
 PostgreSQL database requires adding a PostgreSQL driver and database URL
@@ -113,14 +122,15 @@ Set these Render environment variables (never commit their values):
 - `DJANGO_DEBUG`: `false`.
 - `DJANGO_ALLOWED_HOSTS`: comma-separated hostnames if
   `RENDER_EXTERNAL_HOSTNAME` does not cover the service's public hostname.
+- `DATABASE_PATH`: required on Render and must be
+  `/var/data/db.sqlite3`; local development leaves it unset to keep using
+  `backend/db.sqlite3`.
 - `CORS_ALLOWED_ORIGINS`: the browser-facing frontend origin(s); not needed
   when the frontend accesses the API only through the same-origin Netlify
   proxy.
 - `GROQ_API_KEY`: required to use Groq-powered chat and image receipt OCR.
 - `AI_PROVIDER`: `groq` when using `GROQ_API_KEY` (optional; inferred when a
   Groq key is present).
-- `DATABASE_PATH`: only when SQLite is on a mounted persistent disk.
-
 Email settings (`EMAIL_HOST`, `EMAIL_PORT`, `EMAIL_HOST_USER`,
 `EMAIL_HOST_PASSWORD`, `EMAIL_USE_TLS`, `EMAIL_USE_SSL`,
 `DJANGO_DEFAULT_FROM_EMAIL`) are optional unless an email feature is enabled.
