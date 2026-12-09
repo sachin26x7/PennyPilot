@@ -1,4 +1,4 @@
-import { BarChart3, Bell, LayoutDashboard, LogOut, MessageSquareText, ReceiptText, Wallet } from 'lucide-react'
+import { BarChart3, Bell, LayoutDashboard, LogOut, Menu, MessageSquareText, ReceiptText, SlidersHorizontal, UserRound, Wallet, X } from 'lucide-react'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom'
 import { api } from '../api/client'
@@ -18,8 +18,11 @@ export default function AppShell() {
   const navigate = useNavigate()
   const [alertsData, setAlertsData] = useState({ alerts: [], total_alerts: 0 })
   const [alertsOpenPath, setAlertsOpenPath] = useState(null)
+  const [mobileMenuOpenPath, setMobileMenuOpenPath] = useState(null)
   const alertsRef = useRef(null)
+  const mobileMenuRef = useRef(null)
   const alertsOpen = alertsOpenPath === location.pathname
+  const mobileMenuOpen = mobileMenuOpenPath === location.pathname
 
   const userName =
     [account.user.first_name, account.user.last_name].filter(Boolean).join(' ') ||
@@ -47,15 +50,18 @@ export default function AppShell() {
   }, [loadAlerts])
 
   useEffect(() => {
-    if (!alertsOpen) return undefined
+    if (!alertsOpen && !mobileMenuOpen) return undefined
     function handleOutsideClick(event) {
       if (alertsRef.current && !alertsRef.current.contains(event.target)) {
         setAlertsOpenPath(null)
       }
+      if (mobileMenuRef.current && !mobileMenuRef.current.contains(event.target)) {
+        setMobileMenuOpenPath(null)
+      }
     }
     window.addEventListener('mousedown', handleOutsideClick)
     return () => window.removeEventListener('mousedown', handleOutsideClick)
-  }, [alertsOpen])
+  }, [alertsOpen, mobileMenuOpen])
 
   async function handleLogout() {
     try {
@@ -94,7 +100,10 @@ export default function AppShell() {
                   aria-expanded={alertsOpen}
                   aria-label={`Budget alerts (${alertsData.total_alerts})`}
                   className="signout-pill alerts-trigger"
-                  onClick={() => setAlertsOpenPath((prev) => (prev === location.pathname ? null : location.pathname))}
+                  onClick={() => {
+                    setMobileMenuOpenPath(null)
+                    setAlertsOpenPath((prev) => (prev === location.pathname ? null : location.pathname))
+                  }}
                   title="Budget alerts"
                   type="button"
                 >
@@ -143,6 +152,64 @@ export default function AppShell() {
               >
                 <LogOut aria-hidden="true" size={15} strokeWidth={1.75} />
               </button>
+
+              <div className="mobile-menu-anchor" ref={mobileMenuRef}>
+                <button
+                  aria-expanded={mobileMenuOpen}
+                  aria-label={mobileMenuOpen ? 'Close navigation menu' : 'Open navigation menu'}
+                  className="signout-pill mobile-menu-trigger"
+                  onClick={() => {
+                    setAlertsOpenPath(null)
+                    setMobileMenuOpenPath((prev) => (prev === location.pathname ? null : location.pathname))
+                  }}
+                  title="All pages"
+                  type="button"
+                >
+                  {mobileMenuOpen ? (
+                    <X aria-hidden="true" size={16} strokeWidth={1.75} />
+                  ) : (
+                    <Menu aria-hidden="true" size={16} strokeWidth={1.75} />
+                  )}
+                </button>
+                {mobileMenuOpen && (
+                  <nav aria-label="Full mobile navigation" className="mobile-nav-popover">
+                    <div className="mobile-nav-head">
+                      <span className="mono-tag">Workspace Sections</span>
+                      <small>{userName}</small>
+                    </div>
+                    <div className="mobile-nav-grid">
+                      <NavLink end onClick={() => setMobileMenuOpenPath(null)} to="/app">
+                        <LayoutDashboard aria-hidden="true" size={15} strokeWidth={1.75} />
+                        <span>Overview</span>
+                      </NavLink>
+                      <NavLink onClick={() => setMobileMenuOpenPath(null)} to="/app/transactions">
+                        <ReceiptText aria-hidden="true" size={15} strokeWidth={1.75} />
+                        <span>Ledger</span>
+                      </NavLink>
+                      <NavLink onClick={() => setMobileMenuOpenPath(null)} to="/app/budgets">
+                        <Wallet aria-hidden="true" size={15} strokeWidth={1.75} />
+                        <span>Budgets</span>
+                      </NavLink>
+                      <NavLink onClick={() => setMobileMenuOpenPath(null)} to="/app/analytics">
+                        <BarChart3 aria-hidden="true" size={15} strokeWidth={1.75} />
+                        <span>Analytics</span>
+                      </NavLink>
+                      <NavLink onClick={() => setMobileMenuOpenPath(null)} to="/app/simulator">
+                        <SlidersHorizontal aria-hidden="true" size={15} strokeWidth={1.75} />
+                        <span>Simulator</span>
+                      </NavLink>
+                      <NavLink onClick={() => setMobileMenuOpenPath(null)} to="/app/assistant">
+                        <MessageSquareText aria-hidden="true" size={15} strokeWidth={1.75} />
+                        <span>Assistant</span>
+                      </NavLink>
+                      <NavLink onClick={() => setMobileMenuOpenPath(null)} to="/app/profile">
+                        <UserRound aria-hidden="true" size={15} strokeWidth={1.75} />
+                        <span>Profile</span>
+                      </NavLink>
+                    </div>
+                  </nav>
+                )}
+              </div>
             </div>
           </div>
         </header>
