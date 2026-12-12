@@ -1,14 +1,17 @@
+import hashlib
 import logging
 
+from django.core.cache import cache
 from django.db import IntegrityError, OperationalError, connection, transaction
 from django.db.migrations.executor import MigrationExecutor
 from rest_framework import generics, permissions, status
+from rest_framework.exceptions import AuthenticationFailed
 from rest_framework.response import Response
 from rest_framework.throttling import AnonRateThrottle
 from rest_framework.views import APIView
 from rest_framework_simplejwt.exceptions import TokenError
 from rest_framework_simplejwt.tokens import RefreshToken
-from rest_framework_simplejwt.views import TokenObtainPairView
+from rest_framework_simplejwt.views import TokenObtainPairView, TokenRefreshView
 
 from .models import UserProfile
 from .serializers import (
@@ -120,14 +123,53 @@ class HealthCheckView(APIView):
         )
 
 
+class LoginRateThrottle(AnonRateThrottle):
+    scope = "login"
+
+
+class TokenRefreshRateThrottle(AnonRateThrottle):
+    scope = "token_refresh"
+
+
+LOGIN_MAX_FAILURES = 5
+LOGIN_LOCKOUT_SECONDS = 300
+
+
+def _login_cache_key(prefix, identifier):
+    digest = hashlib.sha256(identifier.encode("utf-8")).hexdigest()[:32]
+    return f"{prefix}:{digest}"
+
+
 class LoginView(TokenObtainPairView):
     serializer_class = EmailOrUsernameTokenObtainPairSerializer
     permission_classes = [permissions.AllowAny]
-    throttle_classes = [AnonRateThrottle]
+    throttle_classes = [LoginRateThrottle]
 
     def post(self, request, *args, **kwargs):
+        raw_ident = request.data.get("username") if isinstance(request.data, dict) else ""
+        ident = str(raw_ident or "").strip().lower()
+        lock_key = _login_cache_key("login-lock", ident) if ident else None
+        fail_key = _login_cache_key("login-fail", ident) if ident else None
+
+        if lock_key and cache.get(lock_key):
+            return Response(
+                {
+                    "detail": (
+                        "Too many failed sign-in attempts. Please wait 5 minutes and try again."
+                    )
+                },
+                status=status.HTTP_429_TOO_MANY_REQUESTS,
+            )
+
         try:
-            return super().post(request, *args, **kwargs)
+            response = super().post(request, *args, **kwargs)
+        except AuthenticationFailed:
+            if fail_key:
+                attempts = cache.get(fail_key, 0) + 1
+                cache.set(fail_key, attempts, timeout=LOGIN_LOCKOUT_SECONDS)
+                if attempts >= LOGIN_MAX_FAILURES:
+                    cache.set(lock_key, True, timeout=LOGIN_LOCKOUT_SECONDS)
+            raise
         except OperationalError:
             logger.exception(
                 "Login failed because the database is unavailable or not migrated."
@@ -140,6 +182,16 @@ class LoginView(TokenObtainPairView):
                 },
                 status=status.HTTP_503_SERVICE_UNAVAILABLE,
             )
+
+        if fail_key:
+            cache.delete(fail_key)
+        if lock_key:
+            cache.delete(lock_key)
+        return response
+
+
+class ThrottledTokenRefreshView(TokenRefreshView):
+    throttle_classes = [TokenRefreshRateThrottle]
 
 
 class LogoutView(APIView):

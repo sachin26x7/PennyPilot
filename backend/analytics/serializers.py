@@ -1,4 +1,5 @@
-from decimal import Decimal
+import math
+from decimal import Decimal, InvalidOperation
 
 from rest_framework import serializers
 
@@ -6,6 +7,8 @@ from budgets.models import FinancialScenario
 from expenses.models import ExpenseCategory
 
 from .simulator import simulate_financial_scenario
+
+MAX_FINANCIAL_AMOUNT = Decimal("9999999999.99")
 
 
 class DashboardQuerySerializer(serializers.Serializer):
@@ -59,27 +62,41 @@ def _validate_adjustments(value):
             raise serializers.ValidationError(f"Adjustment for '{cat_key}' must be an object.")
         item = {}
         if "reduction_percent" in cfg and cfg["reduction_percent"] not in (None, ""):
+            raw_pct = cfg["reduction_percent"]
+            if isinstance(raw_pct, bool):
+                raise serializers.ValidationError(
+                    f"Invalid reduction_percent for '{cat_key}'."
+                )
             try:
-                pct = float(cfg["reduction_percent"])
+                pct = float(raw_pct)
             except (TypeError, ValueError) as exc:
                 raise serializers.ValidationError(
                     f"Invalid reduction_percent for '{cat_key}'."
                 ) from exc
-            if pct < 0 or pct > 100:
+            if not math.isfinite(pct) or pct < 0 or pct > 100:
                 raise serializers.ValidationError(
                     f"reduction_percent for '{cat_key}' must be between 0 and 100."
                 )
             item["reduction_percent"] = pct
         if "proposed_budget" in cfg and cfg["proposed_budget"] not in (None, ""):
+            raw_budget = cfg["proposed_budget"]
+            if isinstance(raw_budget, bool):
+                raise serializers.ValidationError(
+                    f"Invalid proposed_budget for '{cat_key}'."
+                )
             try:
-                budget = Decimal(str(cfg["proposed_budget"]))
-            except Exception as exc:
+                budget = Decimal(str(raw_budget))
+            except (InvalidOperation, ValueError, TypeError) as exc:
                 raise serializers.ValidationError(
                     f"Invalid proposed_budget for '{cat_key}'."
                 ) from exc
-            if budget < 0:
+            if (
+                not budget.is_finite()
+                or budget < 0
+                or budget > MAX_FINANCIAL_AMOUNT
+            ):
                 raise serializers.ValidationError(
-                    f"proposed_budget for '{cat_key}' cannot be negative."
+                    f"proposed_budget for '{cat_key}' must be between 0 and {MAX_FINANCIAL_AMOUNT}."
                 )
             item["proposed_budget"] = str(budget)
         cleaned[cat_key] = item

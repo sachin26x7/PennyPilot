@@ -431,3 +431,79 @@ class AutoCategorizationAndReceiptTests(TestCase):
 
         with self.assertRaises(AIProviderError):
             extract_receipt_from_image(b"image bytes", "image/png", self.user)
+
+    def test_duplicate_submissions_and_out_of_range_dates_are_handled_safely(self):
+        self.client.force_authenticate(user=self.user)
+        payload = {
+            "title": "Morning coffee",
+            "amount": "140.00",
+            "category": "food",
+            "expense_date": "2026-09-10",
+            "payment_method": "upi",
+        }
+        first = self.client.post(
+            "/api/expenses/",
+            payload,
+            format="json",
+            HTTP_IDEMPOTENCY_KEY="coffee-req-1",
+        )
+        second = self.client.post(
+            "/api/expenses/",
+            payload,
+            format="json",
+            HTTP_IDEMPOTENCY_KEY="coffee-req-1",
+        )
+        self.assertEqual(first.status_code, 201)
+        self.assertEqual(second.status_code, 200)
+        self.assertEqual(first.data["id"], second.data["id"])
+        self.assertEqual(Expense.objects.filter(user=self.user).count(), 1)
+
+        bad_date = self.client.post(
+            "/api/expenses/",
+            {**payload, "title": "Far future", "expense_date": "9999-12-31"},
+            format="json",
+        )
+        self.assertEqual(bad_date.status_code, 400)
+        self.assertIn("expense_date", bad_date.data)
+
+    def test_receipt_upload_rejects_spoofed_content_type_and_empty_files(self):
+        self.client.force_authenticate(user=self.user)
+        spoofed = SimpleUploadedFile(
+            "fake.png",
+            b"<script>alert(1)</script>",
+            content_type="image/png",
+        )
+        res = self.client.post(
+            "/api/expenses/ocr-receipt/",
+            {"file": spoofed},
+            format="multipart",
+        )
+        self.assertEqual(res.status_code, 400)
+
+        empty_txt = SimpleUploadedFile("note.txt", b"", content_type="text/plain")
+        empty_res = self.client.post(
+            "/api/expenses/ocr-receipt/",
+            {"file": empty_txt},
+            format="multipart",
+        )
+        self.assertEqual(empty_res.status_code, 400)
+
+    @override_settings(AI_API_KEY="test-key", AI_PROVIDER="groq")
+    @patch("expenses.receipt_parser._http_post_json")
+    def test_receipt_vision_falls_back_when_ocr_date_is_malformed(self, mock_post):
+        mock_post.return_value = {
+            "choices": [
+                {
+                    "message": {
+                        "content": (
+                            '{"title":"Cafe","merchant_name":"Cafe","amount":"50.00",'
+                            '"expense_date":"9999-99-99","category":"food",'
+                            '"payment_method":"upi","description":"Coffee"}'
+                        )
+                    }
+                }
+            ]
+        }
+        parsed = extract_receipt_from_image(b"image bytes", "image/png", self.user)
+        self.assertRegex(parsed["expense_date"], r"^\d{4}-\d{2}-\d{2}$")
+        self.assertNotEqual(parsed["expense_date"], "9999-99-99")

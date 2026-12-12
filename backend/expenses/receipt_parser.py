@@ -216,7 +216,14 @@ def extract_receipt_from_image(file_bytes, mime_type, user):
         except InvalidOperation:
             amount = None
 
-    expense_date = parsed.get("expense_date") or timezone.localdate().isoformat()
+    raw_date = str(parsed.get("expense_date") or "").strip()
+    try:
+        parsed_date = datetime.strptime(raw_date, "%Y-%m-%d").date()
+        if parsed_date.year < 1900 or parsed_date.year > 9998:
+            raise ValueError("Out-of-range OCR date")
+        expense_date = parsed_date.isoformat()
+    except ValueError:
+        expense_date = timezone.localdate().isoformat()
     category = parsed.get("category")
     if category not in ExpenseCategory.values:
         category = suggest_expense_category(

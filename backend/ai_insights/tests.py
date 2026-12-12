@@ -146,6 +146,9 @@ class AIChatbotTests(TestCase):
         )
         prompt_text = sent_payload["messages"][-1]["content"]
         self.assertIn("450.00", prompt_text)
+        self.assertIn("<verified_financial_json>", prompt_text)
+        self.assertIn("<untrusted_user_question>", prompt_text)
+        self.assertIn("untrusted data", sent_payload["messages"][0]["content"])
 
         # Follow-up turn in same session sends conversation history
         second = self.client.post(

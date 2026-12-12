@@ -87,6 +87,7 @@ class AuthenticationApiTests(TestCase):
 
         user = User.objects.get(username="alex")
         self.assertTrue(user.is_active)
+        self.assertTrue(user.password.startswith("argon2$"))
         self.assertTrue(user.check_password("A-safe-password-9842!"))
         self.assertTrue(UserProfile.objects.filter(user=user).exists())
 
@@ -276,3 +277,24 @@ class AuthenticationApiTests(TestCase):
             pending_res = self.client.get("/api/health/")
         self.assertEqual(pending_res.status_code, 503)
         self.assertFalse(pending_res.data["migrations_applied"])
+
+    def test_login_locks_out_after_repeated_failures_without_otp(self):
+        User.objects.create_user(
+            username="alex",
+            email="alex@example.com",
+            password="A-safe-password-9842!",
+        )
+        for _ in range(5):
+            fail_res = self.client.post(
+                "/api/auth/login/",
+                {"username": "alex", "password": "wrong-password-123"},
+                format="json",
+            )
+            self.assertEqual(fail_res.status_code, 401)
+
+        locked_res = self.client.post(
+            "/api/auth/login/",
+            {"username": "alex", "password": "A-safe-password-9842!"},
+            format="json",
+        )
+        self.assertEqual(locked_res.status_code, 429)

@@ -1,6 +1,19 @@
+from datetime import date
+
 from rest_framework import serializers
 
 from .models import Expense, ExpenseCategory, Income, IncomeSource, PaymentMethod
+
+MIN_RECORD_DATE = date(1900, 1, 1)
+MAX_RECORD_DATE = date(9998, 12, 31)
+
+
+def validate_reasonable_date(value):
+    if value < MIN_RECORD_DATE or value > MAX_RECORD_DATE:
+        raise serializers.ValidationError(
+            "Date must be between 1900-01-01 and 9998-12-31."
+        )
+    return value
 
 
 class ExpenseSerializer(serializers.ModelSerializer):
@@ -19,6 +32,9 @@ class ExpenseSerializer(serializers.ModelSerializer):
             "updated_at",
         )
         read_only_fields = ("id", "created_at", "updated_at")
+
+    def validate_expense_date(self, value):
+        return validate_reasonable_date(value)
 
 
 class ExpenseQuerySerializer(serializers.Serializer):
@@ -86,6 +102,9 @@ class IncomeSerializer(serializers.ModelSerializer):
         )
         read_only_fields = ("id", "created_at", "updated_at")
 
+    def validate_income_date(self, value):
+        return validate_reasonable_date(value)
+
 
 class IncomeQuerySerializer(serializers.Serializer):
     search = serializers.CharField(required=False, max_length=100)
@@ -108,23 +127,5 @@ class IncomeQuerySerializer(serializers.Serializer):
         if date_from and date_to and date_from > date_to:
             raise serializers.ValidationError(
                 {"date_to": "Must be on or after date_from."}
-            )
-        return attrs
-
-
-class SuggestCategorySerializer(serializers.Serializer):
-    title = serializers.CharField(max_length=160, required=False, allow_blank=True, default="")
-    merchant_name = serializers.CharField(max_length=160, required=False, allow_blank=True, default="")
-    description = serializers.CharField(max_length=500, required=False, allow_blank=True, default="")
-
-
-class ReceiptOCRSerializer(serializers.Serializer):
-    receipt_text = serializers.CharField(max_length=4000, required=False, allow_blank=True, default="")
-    file = serializers.FileField(required=False)
-
-    def validate(self, attrs):
-        if not attrs.get("receipt_text", "").strip() and not attrs.get("file"):
-            raise serializers.ValidationError(
-                "Provide a receipt image/text file or paste receipt/UPI text."
             )
         return attrs

@@ -1,3 +1,4 @@
+from django.conf import settings
 from django.contrib import admin
 from django.urls import include, path
 from drf_spectacular.views import (
@@ -5,8 +6,8 @@ from drf_spectacular.views import (
     SpectacularRedocView,
     SpectacularSwaggerView,
 )
+from rest_framework import permissions
 from rest_framework.routers import DefaultRouter
-from rest_framework_simplejwt.views import TokenRefreshView
 
 from accounts.views import (
     HealthCheckView,
@@ -14,6 +15,7 @@ from accounts.views import (
     LogoutView,
     MeView,
     RegisterView,
+    ThrottledTokenRefreshView,
 )
 from ai_insights.views import (
     AIChatView,
@@ -66,17 +68,41 @@ router.register("goals", SavingsGoalViewSet, basename="goal")
 router.register("scenarios", FinancialScenarioViewSet, basename="scenario")
 
 
+_DOCS_PERMISSIONS = (
+    [permissions.IsAuthenticated] if settings.DEBUG else [permissions.IsAdminUser]
+)
+
 urlpatterns = [
     path("admin/", admin.site.urls),
     path("api/health/", HealthCheckView.as_view(), name="api-health"),
     path("api/auth/register/", RegisterView.as_view(), name="auth-register"),
     path("api/auth/login/", LoginView.as_view(), name="auth-login"),
-    path("api/auth/token/refresh/", TokenRefreshView.as_view(), name="token-refresh"),
+    path(
+        "api/auth/token/refresh/",
+        ThrottledTokenRefreshView.as_view(),
+        name="token-refresh",
+    ),
     path("api/auth/logout/", LogoutView.as_view(), name="auth-logout"),
     path("api/auth/me/", MeView.as_view(), name="auth-me"),
-    path("api/schema/", SpectacularAPIView.as_view(), name="api-schema"),
-    path("api/docs/", SpectacularSwaggerView.as_view(url_name="api-schema"), name="api-docs"),
-    path("api/redoc/", SpectacularRedocView.as_view(url_name="api-schema"), name="api-redoc"),
+    path(
+        "api/schema/",
+        SpectacularAPIView.as_view(permission_classes=_DOCS_PERMISSIONS),
+        name="api-schema",
+    ),
+    path(
+        "api/docs/",
+        SpectacularSwaggerView.as_view(
+            url_name="api-schema", permission_classes=_DOCS_PERMISSIONS
+        ),
+        name="api-docs",
+    ),
+    path(
+        "api/redoc/",
+        SpectacularRedocView.as_view(
+            url_name="api-schema", permission_classes=_DOCS_PERMISSIONS
+        ),
+        name="api-redoc",
+    ),
     path("api/categories/", CategoryListView.as_view(), name="category-list"),
     path(
         "api/expenses/suggest-category/",

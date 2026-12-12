@@ -1,3 +1,4 @@
+from datetime import date
 from decimal import Decimal
 
 from rest_framework import serializers
@@ -60,6 +61,13 @@ class SavingsGoalSerializer(serializers.ModelSerializer):
             "updated_at",
         )
         read_only_fields = ("id", "created_at", "updated_at")
+
+    def validate_target_date(self, value):
+        if value is not None and (value < date(1900, 1, 1) or value > date(9998, 12, 31)):
+            raise serializers.ValidationError(
+                "Target date must be between 1900-01-01 and 9998-12-31."
+            )
+        return value
 
     def get_progress_percent(self, obj) -> str:
         if not obj.target_amount:

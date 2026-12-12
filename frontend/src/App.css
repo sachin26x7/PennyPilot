@@ -4157,8 +4157,9 @@
     grid-column: auto;
   }
 
-  .ribbon-reset {
+  .ledger-filters .ribbon-reset {
     width: 100%;
+    padding: 0 var(--sp-3);
   }
 
   .ledger-sheet-header {
@@ -4500,10 +4501,15 @@
   .ledger-filters .ribbon-field:nth-child(4) {
     grid-column: 1 / -1;
   }
+
+  .folio-header-actions > .button {
+    padding: 0 10px;
+    font-size: 0.75rem;
+    min-height: 40px;
+  }
 }
 
 @media (max-width: 374px) {
-  .folio-header-actions,
   .category-add-row,
   .digest-grid {
     grid-template-columns: 1fr;

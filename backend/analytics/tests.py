@@ -168,8 +168,23 @@ class DashboardApiTests(TestCase):
         self.assertEqual(yearly.data["category_totals"][0]["category"], "housing")
         self.assertEqual(yearly.data["payment_methods"][0]["payment_method"], "upi")
 
-        schema = self.client.get("/api/schema/")
-        self.assertEqual(schema.status_code, 200)
+        schema_user = self.client.get("/api/schema/")
+        self.assertEqual(schema_user.status_code, 403)
+
+        self.user.is_staff = True
+        self.user.save(update_fields=["is_staff"])
+        schema_staff = self.client.get("/api/schema/")
+        self.assertEqual(schema_staff.status_code, 200)
+
+    def test_simulator_rejects_nan_infinity_and_bool_adjustments(self):
+        self.client.force_authenticate(user=self.user)
+        for bad_payload in (
+            {"category_adjustments": {"food": {"reduction_percent": "NaN"}}},
+            {"category_adjustments": {"food": {"proposed_budget": "Infinity"}}},
+            {"category_adjustments": {"food": {"reduction_percent": True}}},
+        ):
+            res = self.client.post("/api/analytics/simulate/", bad_payload, format="json")
+            self.assertEqual(res.status_code, 400)
 
     def test_ml_forecast_handles_empty_insufficient_and_multi_month_history(self):
         self.assertEqual(self.client.get("/api/analytics/forecast/").status_code, 401)
